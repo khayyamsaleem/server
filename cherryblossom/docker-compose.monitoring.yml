@@ -28,7 +28,7 @@ services:
           memory: 16M
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:latest
+    image: ghcr.io/google/cadvisor:latest
     # Full image/compose labels on every series pushed /metrics past 28MB,
     # over VictoriaMetrics' 16MB maxScrapeSize, so the scrape was dropped.
     # Keep only the labels dashboards query.
@@ -46,6 +46,8 @@ services:
     devices:
     - /dev/kmsg
     restart: unless-stopped
+    labels:
+      com.centurylinklabs.watchtower.enable: 'true'
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/healthz > /dev/null || exit 1"]
       interval: 30s
@@ -140,29 +142,35 @@ services:
             - gpu
             - utility
 
-  promtail:
-    image: grafana/promtail:latest
+  alloy:
+    image: grafana/alloy:latest
     extra_hosts:
     - "loki:${LOKI_HOST}"
     volumes:
-    - ./promtail-config.yml:/etc/promtail/config.yml
-    - /var/run/docker.sock:/var/run/docker.sock
-    - /var/lib/docker/containers:/var/lib/docker/containers:ro
-    command: -config.file=/etc/promtail/config.yml
+    - ./config.alloy:/etc/alloy/config.alloy:ro
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+    - run
+    - --server.http.listen-addr=127.0.0.1:12345
+    - --storage.path=/tmp/alloy
+    - --disable-reporting
+    - /etc/alloy/config.alloy
+    environment:
+    - GOMEMLIMIT=140MiB
     restart: unless-stopped
     labels:
       com.centurylinklabs.watchtower.enable: 'true'
     healthcheck:
-      test: ["CMD", "/usr/bin/promtail", "-check-syntax", "-config.file=/etc/promtail/config.yml"]
-      interval: 60s
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/12345; printf \"GET /-/ready HTTP/1.0\\r\\n\\r\\n\" >&3; grep -q \"200 OK\" <&3'"]
+      interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 10s
+      start_period: 15s
     deploy:
       resources:
         limits:
           cpus: '0.50'
-          memory: 128M
+          memory: 192M
         reservations:
           cpus: '0.02'
-          memory: 32M
+          memory: 48M

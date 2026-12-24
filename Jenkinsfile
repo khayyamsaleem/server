@@ -138,12 +138,19 @@ pipeline {
                         ssh ${SSH_OPTS} ${JUUL_USER}@${JUUL_HOST} '
                             cd ${JUUL_DEPLOY_DIR}/juul &&
                             NEEDS_UPDATE=\$(docker compose up -d --dry-run jenkins 2>&1 | grep -c "Recreate\\|Creating" || true)
+                            PLUGINS_OUT=\$(bash ${JUUL_DEPLOY_DIR}/juul/jenkins-update-plugins.sh)
+                            echo "\$PLUGINS_OUT"
+                            PLUGINS_UPDATED=\$(echo "\$PLUGINS_OUT" | grep -Fxc "JENKINS_PLUGINS_UPDATED=1" || true)
                             if [ "\$NEEDS_UPDATE" -gt 0 ]; then
                                 echo "Jenkins config changed — scheduling recreate in 10s..."
-                                nohup sh -c "sleep 10 && cd ${JUUL_DEPLOY_DIR}/juul && docker compose up -d jenkins" > /tmp/jenkins-update.log 2>&1 &
+                                nohup sh -c "sleep 10 && cd ${JUUL_DEPLOY_DIR}/juul && docker compose up -d jenkins" </dev/null >/tmp/jenkins-update.log 2>&1 &
+                                echo "Scheduled. Jenkins will restart momentarily."
+                            elif [ "\$PLUGINS_UPDATED" -gt 0 ]; then
+                                echo "Jenkins plugins updated — scheduling restart in 10s..."
+                                nohup sh -c "sleep 10 && cd ${JUUL_DEPLOY_DIR}/juul && docker compose restart jenkins" </dev/null >/tmp/jenkins-update.log 2>&1 &
                                 echo "Scheduled. Jenkins will restart momentarily."
                             else
-                                echo "Jenkins config unchanged — no restart needed."
+                                echo "Jenkins config and plugins unchanged — no restart needed."
                             fi
                         '
                     """

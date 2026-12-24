@@ -1,0 +1,164 @@
+discovery.docker "docker" {
+	host             = "unix:///var/run/docker.sock"
+	refresh_interval = "5s"
+}
+
+loki.process "docker" {
+	forward_to = [loki.write.default.receiver]
+
+	// JSON-emitting services: Traefik, Grafana, Jenkins, VictoriaMetrics, Watchtower
+	stage.match {
+		selector = "{compose_service=~\"proxy|grafana|jenkins|victoriametrics|watchtower\"}"
+
+		stage.json {
+			expressions = {
+				level   = "level",
+				message = "message",
+				msg     = "msg",
+			}
+		}
+
+		stage.template {
+			source   = "level"
+			template = "{{ .Value | ToLower }}"
+		}
+
+		stage.labels {
+			values = {
+				level = null,
+			}
+		}
+	}
+
+	// Go slog services (time=... level=... format)
+	stage.match {
+		selector = "{compose_service=~\"loki|node-exporter|alloy|tailscale-exporter\"}"
+
+		stage.regex {
+			expression = "^(time=\\S+ )?level=(?P<level>\\S+)\\s"
+		}
+
+		stage.labels {
+			values = {
+				level = null,
+			}
+		}
+	}
+
+	// OTel Collector: Zap format (timestamp\tlevel\tlogger\tmessage)
+	stage.match {
+		selector = "{compose_service=\"otel-collector\"}"
+
+		stage.regex {
+			expression = "^\\S+\\t(?P<level>\\w+)\\t"
+		}
+
+		stage.template {
+			source   = "level"
+			template = "{{ .Value | ToLower }}"
+		}
+
+		stage.labels {
+			values = {
+				level = null,
+			}
+		}
+	}
+
+	// cAdvisor: glog format (E/W/I/F prefix)
+	stage.match {
+		selector = "{compose_service=\"cadvisor\"}"
+
+		stage.regex {
+			expression = "^(?P<glog_level>[IWEF])\\d{4} "
+		}
+
+		stage.template {
+			source   = "level"
+			template = "{{ if eq .glog_level \"I\" }}info{{ else if eq .glog_level \"W\" }}warn{{ else if eq .glog_level \"E\" }}error{{ else if eq .glog_level \"F\" }}fatal{{ end }}"
+		}
+
+		stage.labels {
+			values = {
+				level = null,
+			}
+		}
+	}
+}
+
+discovery.relabel "docker" {
+	targets = []
+
+	rule {
+		source_labels = ["__meta_docker_container_name"]
+		regex         = "/(.+)"
+		target_label  = "container"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_log_stream"]
+		target_label  = "stream"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+		target_label  = "compose_project"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		target_label  = "compose_service"
+	}
+
+	rule {
+		target_label = "host"
+		replacement  = "juul"
+	}
+}
+
+loki.source.docker "docker" {
+	host          = "unix:///var/run/docker.sock"
+	targets       = discovery.docker.docker.targets
+	forward_to    = [loki.process.docker.receiver]
+	relabel_rules = discovery.relabel.docker.rules
+}
+
+loki.process "auth" {
+	forward_to = [loki.write.default.receiver]
+
+	stage.regex {
+		expression = "^(?P<timestamp>\\S+) (?P<hostname>\\S+) (?P<service>\\w+)(\\[(?P<pid>\\d+)\\])?: (?P<message>.+)$"
+	}
+
+	stage.labels {
+		values = {
+			service = null,
+		}
+	}
+
+	stage.timestamp {
+		source = "timestamp"
+		format = "2006-01-02T15:04:05.000000-07:00"
+	}
+}
+
+loki.source.file "auth" {
+	targets = [{
+		__address__ = "localhost",
+		__path__    = "/var/log/host/auth.log",
+		host        = "juul",
+		job         = "auth",
+	}]
+	forward_to = [loki.process.auth.receiver]
+
+	file_match {
+		enabled = true
+	}
+}
+
+loki.write "default" {
+	endpoint {
+		url = "http://loki:3100/loki/api/v1/push"
+	}
+	external_labels = {}
+}

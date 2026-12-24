@@ -1,0 +1,241 @@
+discovery.docker "docker" {
+	host             = "unix:///var/run/docker.sock"
+	refresh_interval = "5s"
+}
+
+loki.process "docker" {
+	forward_to = [loki.write.default.receiver]
+
+	// Envoy: ollama_inference log lines from Lua filter (prompt/response logging)
+	stage.match {
+		selector = "{compose_service=\"ollama-gateway\"} |= \"ollama_inference\""
+
+		stage.regex {
+			expression = "ollama_inference model=(?P<model>\\S+) endpoint=(?P<endpoint>\\S+) prompt_tokens=(?P<prompt_tokens>\\d+) completion_tokens=(?P<completion_tokens>\\d+) total_duration_s=(?P<duration>\\S+) tokens_per_second=(?P<tps>\\S+) prompt=\"(?P<prompt>(?:[^\"\\\\]|\\\\.)*)\" response=\"(?P<response>(?:[^\"\\\\]|\\\\.)*)\""
+		}
+
+		stage.labels {
+			values = {
+				endpoint = null,
+				level    = "info",
+				model    = null,
+			}
+		}
+	}
+
+	// JSON-emitting services: Watchtower, Envoy, Gluetun
+	stage.match {
+		selector = "{compose_service=~\"watchtower|ollama-gateway|gluetun\"} != \"ollama_inference\""
+
+		stage.json {
+			expressions = {
+				level   = "level",
+				message = "message",
+				msg     = "msg",
+			}
+		}
+
+		stage.template {
+			source   = "level"
+			template = "{{ .Value | ToLower }}"
+		}
+
+		stage.labels {
+			values = {
+				level = null,
+			}
+		}
+	}
+
+	// JSON-structured services: transmission-exporter
+	stage.match {
+		selector = "{compose_service=\"transmission-exporter\"}"
+
+		stage.json {
+			expressions = {
+				level = "level",
+				msg   = "msg",
+			}
+		}
+
+		stage.labels {
+			values = {
+				level = null,
+			}
+		}
+	}
+
+	// Go slog services (time=... level=... format)
+	stage.match {
+		selector = "{compose_service=~\"node-exporter|jellyfin-exporter|network-exporter|alloy\"}"
+
+		stage.regex {
+			expression = "^(time=\\S+ )?level=(?P<level>\\S+)\\s"
+		}
+
+		stage.labels {
+			values = {
+				level = null,
+			}
+		}
+	}
+
+	// Ollama: Go slog at startup
+	stage.match {
+		selector = "{compose_service=\"ollama\"} |~ \"^time=|^level=\""
+
+		stage.regex {
+			expression = "^(time=\\S+ )?level=(?P<level>\\S+)\\s"
+		}
+
+		stage.labels {
+			values = {
+				level = null,
+			}
+		}
+	}
+
+	// Ollama: GIN HTTP request logs at runtime
+	stage.match {
+		selector = "{compose_service=\"ollama\"} |~ \"^\\\\[GIN\\\\]\""
+
+		stage.regex {
+			expression = "^\\[GIN\\] .+ \\| (?P<status>\\d+) \\|"
+		}
+
+		stage.template {
+			source   = "level"
+			template = "{{ if ge .status \"400\" }}error{{ else if ge .status \"300\" }}warn{{ else }}info{{ end }}"
+		}
+
+		stage.labels {
+			values = {
+				level = null,
+			}
+		}
+	}
+
+	// Jellyfin: [HH:MM:SS] [LEVEL] [tid] class: msg
+	stage.match {
+		selector = "{compose_service=\"jellyfin\"}"
+
+		stage.regex {
+			expression = "^\\[(?P<ts>[^\\]]+)\\] \\[(?P<level>[A-Z]+)\\] "
+		}
+
+		stage.template {
+			source   = "level"
+			template = "{{ .Value | ToLower }}"
+		}
+
+		stage.labels {
+			values = {
+				level = null,
+			}
+		}
+	}
+
+	// PicoClaw: structured Go logs with [LEVEL] tag
+	stage.match {
+		selector = "{compose_service=\"picoclaw-gateway\"}"
+
+		stage.regex {
+			expression = "\\[(?P<level>INFO|WARN|ERROR|DEBUG)\\]"
+		}
+
+		stage.template {
+			source   = "level"
+			template = "{{ .Value | ToLower }}"
+		}
+
+		stage.labels {
+			values = {
+				level = null,
+			}
+		}
+	}
+
+	// Transmission: [timestamp] LEVEL source:line message
+	stage.match {
+		selector = "{container=\"transmission\"}"
+
+		stage.regex {
+			expression = "^\\[\\d{4}-\\d{2}-\\d{2}T[^\\]]+\\] (?P<level>[A-Z]+) "
+		}
+
+		stage.template {
+			source   = "level"
+			template = "{{ if eq .Value \"ERR\" }}error{{ else if eq .Value \"WRN\" }}warn{{ else if eq .Value \"INF\" }}info{{ else if eq .Value \"DBG\" }}debug{{ else }}{{ .Value | ToLower }}{{ end }}"
+		}
+
+		stage.labels {
+			values = {
+				level = null,
+			}
+		}
+	}
+
+	// cAdvisor: glog format (E/W/I/F prefix)
+	stage.match {
+		selector = "{compose_service=\"cadvisor\"}"
+
+		stage.regex {
+			expression = "^(?P<glog_level>[IWEF])\\d{4} "
+		}
+
+		stage.template {
+			source   = "level"
+			template = "{{ if eq .glog_level \"I\" }}info{{ else if eq .glog_level \"W\" }}warn{{ else if eq .glog_level \"E\" }}error{{ else if eq .glog_level \"F\" }}fatal{{ end }}"
+		}
+
+		stage.labels {
+			values = {
+				level = null,
+			}
+		}
+	}
+}
+
+discovery.relabel "docker" {
+	targets = []
+
+	rule {
+		source_labels = ["__meta_docker_container_name"]
+		regex         = "/(.+)"
+		target_label  = "container"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_log_stream"]
+		target_label  = "stream"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+		target_label  = "compose_project"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		target_label  = "compose_service"
+	}
+
+	rule {
+		target_label = "host"
+		replacement  = "cherryblossom"
+	}
+}
+
+loki.source.docker "docker" {
+	host          = "unix:///var/run/docker.sock"
+	targets       = discovery.docker.docker.targets
+	forward_to    = [loki.process.docker.receiver]
+	relabel_rules = discovery.relabel.docker.rules
+}
+
+loki.write "default" {
+	endpoint {
+		url = "http://loki:3100/loki/api/v1/push"
+	}
+	external_labels = {}
+}

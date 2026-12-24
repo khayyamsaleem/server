@@ -30,15 +30,16 @@ services:
           memory: 32M
 
   watchtower:
-    image: containrrr/watchtower
+    image: nickfedor/watchtower:latest
     volumes:
     - /var/run/docker.sock:/var/run/docker.sock
     environment:
     - WATCHTOWER_CLEANUP=true
     - WATCHTOWER_SCHEDULE=0 0 4 * * *
     - WATCHTOWER_LABEL_ENABLE=true
-    - DOCKER_API_VERSION=1.45
     - WATCHTOWER_LOG_FORMAT=JSON
+    labels:
+      com.centurylinklabs.watchtower.enable: 'true'
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "/watchtower", "--health-check"]

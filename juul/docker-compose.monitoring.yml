@@ -129,7 +129,7 @@ services:
           memory: 16M
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:latest
+    image: ghcr.io/google/cadvisor:latest
     networks:
     - webgateway
     privileged: true
