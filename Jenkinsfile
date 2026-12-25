@@ -7,6 +7,12 @@ pipeline {
 
     options {
         timeout(time: 30, unit: 'MINUTES')
+        // One deploy at a time: overlapping builds race on `git fetch` in the same
+        // host checkouts ("cannot lock ref 'refs/remotes/origin/master'", build #124)
+        // and on `docker compose up`. A new trigger waits for the running build, and
+        // Jenkins folds further triggers into the one queued build. Not abortPrevious:
+        // killing a deploy halfway is worse than waiting for it.
+        disableConcurrentBuilds()
     }
 
     environment {
