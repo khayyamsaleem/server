@@ -71,7 +71,7 @@ images go to `kimi-k3.1-pro`.
 | Tool | Reaches |
 |---|---|
 | `web_search` | SearXNG on this stack |
-| `web_extract` | not working yet: it needs an extract backend key (Tavily, Exa, Firecrawl, Parallel or Keenable; `web.extract_backend`), and SearXNG only searches. It refuses private, tailnet, CGNAT and metadata addresses (`utils/url_safety`); it shares the `web` toolset with search, so it cannot be hidden alone |
+| `web_extract` | nothing: left without a backend on purpose, so the bot searches but does not read pages, and SOUL.md tells it not to try. It would need `web.extract_backend` and a key or a local server. It refuses private, tailnet, CGNAT and metadata addresses (`utils/url_safety`); it shares the `web` toolset with search, so it cannot be hidden alone |
 | `vision_analyze` | images posted in the channel |
 | `image_generate` | DigitalOcean `openai-gpt-image-2` on the model's token (OpenAI's moderation applies); saved under `cache/generated/images` |
 | `text_to_speech` | Edge TTS; writes only under `cache/audio` (`HERMES_WRITE_SAFE_ROOT`) |
