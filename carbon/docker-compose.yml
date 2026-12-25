@@ -1,0 +1,96 @@
+# carbon: Hermes Agent backed by the local llama.cpp server on the GTX 1080 Ti
+# (~/Projects/llama-server, published on the host at :8080), served to the
+# tailnet as https://hermes-carbon.mango-hawksbill.ts.net by a tagged sidecar.
+# Mirrors cherryblossom's hermes-agent; Jenkins deploys it like the other nodes.
+name: carbon
+
+services:
+  hermes-agent:
+    build:
+      context: ./hermes
+      dockerfile: Dockerfile
+    image: hermes-agent:local
+    command: ["gateway", "run"]
+    volumes:
+      - ./hermes/home:/opt/data
+      # Managed scope: repo-owned base config overlaid (and locked) on the live
+      # /opt/data/config.yaml. See hermes/managed/config.yaml.
+      - ./hermes/managed:/etc/hermes:ro
+      - ./hermes/workspace:/workspace
+      # Host Docker, for host actions (docker ps/logs/exec, the nvidia-smi shim).
+      # This is root-equivalent on carbon, as on cherryblossom.
+      - /var/run/docker.sock:/var/run/docker.sock:rw
+    environment:
+      TZ: America/New_York
+      HERMES_HOME: /opt/data
+      HERMES_UID: "1000"
+      HERMES_GID: "1000"
+      # Webapp on :9119 is served by the gateway itself (webapp.* in
+      # hermes/managed/config.yaml). Non-loopback bind requires an auth
+      # provider: basic auth from .env (same login as cherryblossom).
+      HERMES_DASHBOARD_BASIC_AUTH_USERNAME: ${HERMES_DASHBOARD_BASIC_AUTH_USERNAME:-}
+      HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH: ${HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH:-}
+      HERMES_DASHBOARD_BASIC_AUTH_SECRET: ${HERMES_DASHBOARD_BASIC_AUTH_SECRET:-}
+    group_add:
+      - "968"   # carbon's docker group (see hermes/Dockerfile)
+    extra_hosts:
+      # llama.cpp is reached through its published host port, so Hermes does
+      # not depend on llama-server_default (only created when the eGPU is up).
+      - host.docker.internal:host-gateway
+    restart: unless-stopped
+    healthcheck:
+      # Run as hermes, not root: root-owned leases in /opt/data/installs lock
+      # the real (uid 1000) process out.
+      test: ["CMD-SHELL", "HOME=/opt/data /command/s6-setuidgid hermes /opt/hermes/.venv/bin/hermes status || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: "4.00"
+          memory: 3G
+        reservations:
+          cpus: "0.50"
+          memory: 256M
+
+  tailscale:
+    image: tailscale/tailscale
+    hostname: carbon-docker
+    environment:
+      # The login lives in the tailscale-state volume, so TS_AUTHKEY is only
+      # needed to join a fresh volume (a tag:infra-overlay key). Without one,
+      # containerboot waits just 60s for an interactive login and then restarts
+      # with a new node key; log in once with a separate container instead:
+      #   docker run --rm -it -v carbon_tailscale-state:/var/lib/tailscale \
+      #     --entrypoint sh tailscale/tailscale -c 'tailscaled \
+      #     --tun=userspace-networking --statedir=/var/lib/tailscale & sleep 3; \
+      #     tailscale up --hostname=carbon-docker \
+      #     --advertise-tags=tag:infra-overlay --accept-dns=false --timeout=0'
+      # TS_HOSTNAME must match that --hostname, or containerboot's own
+      # `tailscale up` refuses the saved prefs.
+      - TS_AUTHKEY=${TS_AUTHKEY:-}
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=true
+      - TS_HOSTNAME=carbon-docker
+      - TS_EXTRA_ARGS=--advertise-tags=tag:infra-overlay
+      - TS_SERVE_CONFIG=/config/serve.json
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale-serve.json:/config/serve.json:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "tailscale", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.10"
+          memory: 256M
+
+volumes:
+  tailscale-state:

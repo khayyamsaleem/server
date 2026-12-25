@@ -404,9 +404,9 @@ services:
       GIT_CONFIG_VALUE_0: ""
       GIT_CONFIG_KEY_1: credential.helper
       GIT_CONFIG_VALUE_1: "!gh auth git-credential"
-      # s6-supervised dashboard/serve backend on :9119 for the mobile app.
+      # Webapp on :9119 is served by the gateway itself (webapp.* in
+      # hermes/managed/config.yaml); the old s6 dashboard slot is retired.
       # Non-loopback bind requires an auth provider: basic auth from .env.
-      HERMES_DASHBOARD: "1"
       HERMES_DASHBOARD_BASIC_AUTH_USERNAME: ${HERMES_DASHBOARD_BASIC_AUTH_USERNAME:-}
       HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH: ${HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH:-}
       HERMES_DASHBOARD_BASIC_AUTH_SECRET: ${HERMES_DASHBOARD_BASIC_AUTH_SECRET:-}
