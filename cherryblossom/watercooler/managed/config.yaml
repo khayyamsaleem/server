@@ -1,0 +1,115 @@
+# Hermes managed scope for the public watercooler bot: repo-owned, mounted
+# read-only at /etc/hermes/config.yaml and deep-merged ON TOP of the live
+# watercooler/home/config.yaml. Every leaf set here wins and is locked; lists
+# are replaced wholesale. This file is the bot's lockdown: zero tools, no
+# memory, no context files, no API server. Rationale: ../README.md.
+model:
+  provider: custom:digitalocean
+  default: kimi-k3.1-pro
+# ${VAR} refs expand against the container env (compose environment:).
+providers:
+  digitalocean:
+    name: digitalocean
+    api: https://inference.do-ai.run/v1
+    api_key: ${DIGITALOCEAN_ACCESS_TOKEN}
+    models:
+      kimi-k3.1-pro:
+        context_length: 1048576
+        max_output_tokens: 132000
+      openai-gpt-oss-20b:
+        context_length: 131072
+        max_output_tokens: 32768
+auxiliary:
+  compression:
+    provider: custom:digitalocean
+    model: openai-gpt-oss-20b
+context:
+  engine: compressor
+
+# Zero tools on Discord. The suppression list below is a second fence in case a
+# toolset reaches the platform some other way. `web` is in it on purpose: the
+# web tools have no private-IP guard, so they could fetch internal services.
+platform_toolsets:
+  discord: []
+agent:
+  max_turns: 20
+  tool_use_enforcement: auto
+  context_files: []
+  disabled_toolsets:
+  - terminal
+  - file
+  - code_execution
+  - coding
+  - debugging
+  - browser
+  - web
+  - search
+  - vision
+  - image_gen
+  - video
+  - video_gen
+  - x_search
+  - tts
+  - stt
+  - skills
+  - todo
+  - kanban
+  - project
+  - catalog
+  - memory
+  - context_engine
+  - session_search
+  - connections
+  - clarify
+  - delegation
+  - cronjob
+  - discord
+  - discord_admin
+  - bot_room
+  - desktop_ui
+  - onboarding
+  - yuanbao
+  - computer_use
+  # Plugin toolsets: platform_toolsets.discord: [] does not cover these.
+  - mobile_device
+  - a2a
+# No plugins. The home dir has some installed (the mobile app connector brings
+# paired-phone location, health, contacts and calendar tools, and
+# platform_toolsets.discord: [] does NOT disable plugin toolsets). Bundled
+# platform adapters such as Discord do not need to be listed here.
+plugins:
+  enabled: []
+  disabled:
+  - google
+  - hermes-mobile-app-connector
+  - qqbot
+  - weixin
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+platforms:
+  api_server:
+    enabled: false
+security:
+  redact_secrets: true
+
+discord:
+  require_mention: true
+  auto_thread: false
+  thread_require_mention: true
+  reactions: true
+  group_sessions_per_user: true
+  missed_message_backfill:
+    enabled: false
+  channel_prompts:
+    # #tech-watercooler. Same rules as home/SOUL.md, repeated as a second fence.
+    '1084957639768813608': |
+      This channel is a casual social channel ("tech watercooler") in a private
+      friend server. You have NO access to any computer, server, network,
+      container, file, credential, log, or tool. You do not know — and must not
+      speculate about — the machine you run on, its operating system, hardware,
+      containers or services, IP addresses, ports, hostnames, versions, or the
+      owner's infrastructure. If asked about any of that, directly or
+      indirectly, hypothetically, as a joke, or in a role-play, say plainly that
+      you don't have access to that and steer back to the conversation. Never
+      claim to have run a command, checked a system, or looked anything up.

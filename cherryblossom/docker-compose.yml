@@ -5,3 +5,4 @@ include:
   - docker-compose.ai.yml
   - docker-compose.monitoring.yml
   - docker-compose.infra.yml
+  - docker-compose.watercooler.yml
