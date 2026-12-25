@@ -14,6 +14,10 @@
 (function(){var h="/web/juul-favicon.svg?v="+Date.now();var l=document.querySelector("link[rel*=\"icon\"]");if(l){l.type="image/svg+xml";l.href=h;}else{l=document.createElement("link");l.rel="icon";l.type="image/svg+xml";l.href=h;document.head.appendChild(l);}})();
 </script>]]></LoginDisclaimer>
   <CustomCss><![CDATA[@import url("https://cdn.jsdelivr.net/gh/lscambo13/ElegantFin@main/Theme/ElegantFin-jellyfin-theme-build-latest-minified.css");
+/* Jellyfin 12 Modern layout support. ElegantFin only supports the Legacy layout,
+   and the mobile app has no setting to switch to it. Must come after ElegantFin.
+   https://github.com/mihaif7/elegantfin-jf12 */
+@import url("https://cdn.jsdelivr.net/gh/mihaif7/elegantfin-jf12@v26.11.23/Theme/ElegantFin-jf12-modern-v26.11.23.css");
 
 /* JUUL branding overrides */
 :root {
