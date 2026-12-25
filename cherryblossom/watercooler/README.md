@@ -1,6 +1,6 @@
 # Watercooler bot
 
-A second, deliberately inert Hermes profile that answers **anyone** in
+A second, locked-down Hermes profile that answers **anyone** in
 `#tech-watercooler` (`1084957639768813608`) in a private friend Discord server.
 
 It exists because the main Hermes container (`cherryblossom-hermes-agent-1`,
@@ -51,22 +51,90 @@ denied.
 - Own container, own `HERMES_HOME` (`watercooler/home`). No docker socket, no
   compose mount, no `GH_TOKEN`, no dashboard credentials, no shared workspace.
 - Own Docker network (`watercooler`), so it cannot resolve or reach sibling
-  services — node-exporter, Grafana, Prometheus, the Hermes dashboard.
-- **Zero tools** (`platform_toolsets.discord: []` plus an
-  `agent.disabled_toolsets` suppression list). `web` is excluded on purpose:
-  the web tools have no private-IP guard, so with them this container could
-  fetch internal service URLs and read host metrics.
-- **No plugins** (`plugins.enabled: []`). `platform_toolsets.discord: []` does
-  not disable plugin toolsets: with the mobile app connector enabled, Discord
-  got `mobile_device`, whose tools read a paired phone's location, health data,
-  contacts and calendar. Bundled platform adapters such as Discord still load.
+  services (node-exporter, Grafana, Prometheus, the Hermes dashboard). The one
+  exception is SearXNG, which joins this network to serve `web_search`.
 - The lockdown is `watercooler/managed/config.yaml`, read-only in the
   container at `/srv/watercooler/managed` (`HERMES_MANAGED_DIR`, Hermes managed
   scope): it is merged over the live `watercooler/home/config.yaml` and its keys
   cannot be changed from inside. It fails closed: the container refuses to start
   without it, and its healthcheck stops the bot if it disappears while running.
-- No memory, no context files, no skills. It only knows what is typed in the
-  channel.
+- No context files, no API server, no user profile. DMs are ignored
+  (`unauthorized_dm_behavior: ignore`), so everything it remembers was said in
+  the channel.
+
+## Tools
+
+A fixed list (`platform_toolsets.discord`), everything else suppressed by
+`agent.disabled_toolsets`. Model: `deepseek-v4.1-flash-1214` on DigitalOcean;
+images go to `kimi-k3.1-pro`.
+
+| Tool | Reaches |
+|---|---|
+| `web_search` | SearXNG on this stack |
+| `web_extract` | not working yet: it needs an extract backend key (Tavily, Exa, Firecrawl, Parallel or Keenable; `web.extract_backend`), and SearXNG only searches. It refuses private, tailnet, CGNAT and metadata addresses (`utils/url_safety`); it shares the `web` toolset with search, so it cannot be hidden alone |
+| `vision_analyze` | images posted in the channel |
+| `image_generate` | DigitalOcean `openai-gpt-image-2` on the model's token (OpenAI's moderation applies); saved under `cache/generated/images` |
+| `text_to_speech` | Edge TTS; writes only under `cache/audio` (`HERMES_WRITE_SAFE_ROOT`) |
+| `memory`, `session_search`, `skills`, `cronjob` | this bot's own home, shared by the channel |
+| `execute_code` | the code sandbox below |
+
+Not here: `terminal`, `file`, `browser`, video generation and the Discord
+admin tools. Images come from DigitalOcean, not the local Forge on the 3090:
+each Forge image would evict juulbot's model from the GPU, Forge's API also
+changes checkpoints and restarts the server, and its Pony checkpoint is made
+for NSFW. Composite toolsets (`coding`,
+`debugging`) must not be in `disabled_toolsets`: suppression is per tool, and
+they contain `web_search`, `memory` and the rest. Tool search (deferral) is
+off: with about a dozen tools, every one goes to the model up front.
+
+Plugins: only `unkernel`, the sandbox's backend. `platform_toolsets` alone does
+not disable plugin toolsets: with the mobile app connector enabled, Discord got
+`mobile_device`, whose tools read a paired phone's location, health data,
+contacts and calendar.
+
+Commands: anyone can `/new`, `/reset`, `/retry`, `/undo` and `/stop` (plus
+`/help` and `/whoami`); every other command is the owner's
+(`group_allow_admin_from`).
+
+## Code sandbox
+
+`execute_code` runs Python in an [unkernel](https://unkernel.dev) guest: an
+aarch64 Linux kernel compiled to WebAssembly, run by an unprivileged Node
+process inside this container, through the
+[hermes-unkernel-plugin](https://github.com/khayyamsaleem/hermes-unkernel-plugin)
+terminal backend.
+
+- One guest per session (about 0.6 s to boot), powered off after 5 idle
+  minutes. Nothing persists.
+- No guest network, no workspace mount. Scripts reach the web only by calling
+  the bot's own tools, which apply the checks above.
+- The Node process hosting the guest runs under Node's permission model: it can
+  read only unkernel's package, the guest image, the tools dir and its own
+  script; it cannot write, start processes, load addons or open sockets.
+- Read-only `/opt/tools`: a standalone CPython 3.13 with numpy, pandas and
+  sympy, hash-locked in `sandbox/requirements.txt`.
+- The guest's environment is a minimal allowlist: no tokens.
+
+`watercooler-sandbox` builds it: a one-shot service that fetches the plugin
+at a pinned commit (checked by a hash over its files) and the Python build
+(sha256), installs the locked wheels, fetches unkernel's npm package and the
+Debian guest image through the plugin's `assets.py` (checked against the hashes
+the plugin records for `UNKERNEL_VERSION`), and writes two named volumes that
+the bot mounts read-only. The bot downloads nothing at run time. The pins live in `docker-compose.watercooler.yml` and reach
+both services, so a pin change rebuilds and recreates the bot. A deploy that
+changes nothing is a no-op.
+
+The bot waits for the build (`service_completed_successfully`), and its
+entrypoint and healthcheck require the plugin, `python3` and the guest image as
+well as the lockdown. That matters because without the plugin, Hermes would run
+`execute_code` in this container after an approval prompt. As a backstop,
+`approvals` is manual and admin-only.
+
+The trust boundary is unkernel's wasm module and its Node glue, which are young
+and unaudited, and they run in the container that holds the bot's tokens; the
+permission model narrows what an escape into that Node process could reach. Treat
+the sandbox as a strong fence for friends' scripts, not as a hardened boundary
+for hostile code.
 
 ## Setup
 
@@ -100,7 +168,8 @@ denied.
 docker logs hermes-watercooler --tail 50                 # bot online, no auth errors
 docker exec hermes-watercooler getent hosts ollama-gateway || echo "no sibling DNS: good"
 docker exec hermes-watercooler printenv DISCORD_ALLOWED_ROLES DISCORD_ALLOWED_CHANNELS
-docker exec hermes-watercooler hermes tools list --platform discord   # nothing "✓ enabled"
+docker exec hermes-watercooler hermes tools list --platform discord   # only the tools above
+docker logs watercooler-sandbox                          # "plugin is current", "tools are current"
 ```
 
 DM the bot from your own account (you are on no allowlist here): the model
@@ -117,7 +186,10 @@ Deploys start it again, so `docker compose stop` only lasts until the next one.
   and run `docker compose up -d hermes-watercooler`. It stays up, idle and
   disconnected.
 - Remove it: drop `docker-compose.watercooler.yml` from the `include:` list in
-  `docker-compose.yml` and merge. The next deploy removes the container as an
-  orphan; `watercooler/home` stays on disk.
+  `docker-compose.yml` and merge. The next deploy removes both containers as
+  orphans; `watercooler/home` and the two sandbox volumes stay
+  (`docker volume rm cherryblossom_watercooler-plugins cherryblossom_watercooler-sandbox`).
+- Drop code execution only: remove `code_execution` from
+  `platform_toolsets.discord` (and add it back to `disabled_toolsets`).
 
 Nothing here touches the main `hermes-agent` service or the `juulbot` token.
