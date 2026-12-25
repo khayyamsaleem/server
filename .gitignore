@@ -36,6 +36,11 @@ cherryblossom/hermes/home/.git-credentials
 # Jellyfin config/DB/metadata (on NVMe, runtime state)
 cherryblossom/jellyfin-config/
 
+# watercooler bot runtime state; the repo owns its managed config and persona
+cherryblossom/watercooler/home/*
+!cherryblossom/watercooler/home/SOUL.md
+cherryblossom/watercooler/workspace/
+
 # carbon Hermes runtime state; the repo owns only carbon/hermes/managed
 carbon/hermes/home/
 carbon/hermes/workspace/

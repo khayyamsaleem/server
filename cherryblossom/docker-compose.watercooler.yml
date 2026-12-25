@@ -1,0 +1,65 @@
+# Public watercooler bot — deliberately isolated from the rest of the stack.
+#
+# Runs a SECOND Discord bot (not juulbot) for #tech-watercooler only, in its own
+# container, on its own network, with its own HERMES_HOME and zero tools.
+# Rationale, authorization model, and rollback: ./watercooler/README.md
+# Included from docker-compose.yml, so deploys (compose up --remove-orphans)
+# keep it running instead of removing it as an orphan.
+#
+# Deliberately NOT here, compared with the hermes-agent service:
+#   - /var/run/docker.sock
+#   - the compose stack mount and the hermes workspace
+#   - GH_TOKEN / Google Places / dashboard credentials
+#   - the main bot's managed overlay, hermes/managed (it pins infra context_files);
+#     this bot gets its own lockdown instead, watercooler/managed
+#   - extra_hosts host.docker.internal
+#   - the default project network (it gets its own, so no sibling access)
+
+services:
+  hermes-watercooler:
+    image: hermes-agent:local
+    container_name: hermes-watercooler
+    command: ["gateway", "run"]
+    volumes:
+      - ./watercooler/home:/opt/data
+      # Managed scope: the repo-owned lockdown (zero tools, no plugins, no
+      # memory), overlaid and locked on watercooler/home/config.yaml.
+      - ./watercooler/managed:/etc/hermes:ro
+      - ./watercooler/workspace:/workspace
+    environment:
+      TZ: America/New_York
+      HERMES_HOME: /opt/data
+      HERMES_UID: "1000"
+      HERMES_GID: "1000"
+      XDG_CONFIG_HOME: /workspace/.config
+      # Provider key for the model (already in this stack's .env).
+      DIGITALOCEAN_ACCESS_TOKEN: ${DIGITALOCEAN_ACCESS_TOKEN:-}
+      # Its own bot — NEVER reuse DISCORD_BOT_TOKEN (juulbot) here: two gateways
+      # on one token means one adapter gets parked. Unset, the gateway idles
+      # ("No messaging platforms enabled"); adding it to .env changes this
+      # service's config, so the next compose up recreates it with the token.
+      DISCORD_BOT_TOKEN: ${DISCORD_WATERCOOLER_BOT_TOKEN:-}
+      # ── authorization gates (all four, explicitly) ──────────────────────
+      # No per-user allowlist; authorization comes from the guild-wide role
+      # below, which is what keeps DMs denied.
+      DISCORD_ALLOWED_USERS: ""
+      # @everyone of guild 861273872144924692 (== the guild id).
+      DISCORD_ALLOWED_ROLES: "861273872144924692"
+      # Hard whitelist: server channels only, so this is "only #tech-watercooler".
+      DISCORD_ALLOWED_CHANNELS: "1084957639768813608"
+      # Answer anyone there without being @mentioned.
+      DISCORD_FREE_RESPONSE_CHANNELS: "1084957639768813608"
+    networks:
+      - watercooler
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 1G
+
+networks:
+  # Its own bridge: no route or name resolution to any sibling container
+  # (node-exporter, Grafana, the Hermes dashboard), only outbound internet.
+  watercooler:
+    driver: bridge
