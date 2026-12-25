@@ -60,9 +60,11 @@ denied.
   not disable plugin toolsets: with the mobile app connector enabled, Discord
   got `mobile_device`, whose tools read a paired phone's location, health data,
   contacts and calendar. Bundled platform adapters such as Discord still load.
-- The lockdown is `watercooler/managed/config.yaml`, mounted read-only at
-  `/etc/hermes` (Hermes managed scope): it is merged over the live
-  `watercooler/home/config.yaml` and its keys cannot be changed from inside.
+- The lockdown is `watercooler/managed/config.yaml`, read-only in the
+  container at `/srv/watercooler/managed` (`HERMES_MANAGED_DIR`, Hermes managed
+  scope): it is merged over the live `watercooler/home/config.yaml` and its keys
+  cannot be changed from inside. It fails closed: the container refuses to start
+  without it, and its healthcheck stops the bot if it disappears while running.
 - No memory, no context files, no skills. It only knows what is typed in the
   channel.
 

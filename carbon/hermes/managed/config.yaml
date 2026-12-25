@@ -1,5 +1,6 @@
-# Hermes managed scope for carbon: repo-owned base config, mounted read-only at
-# /etc/hermes/config.yaml and deep-merged ON TOP of the live
+# Hermes managed scope for carbon: repo-owned base config, read-only in the
+# container at /srv/hermes/managed/config.yaml ($HERMES_MANAGED_DIR, see
+# docker-compose.yml) and deep-merged ON TOP of the live
 # /opt/data/config.yaml (every leaf set here wins and is locked).
 model:
   # llama.cpp server on the GTX 1080 Ti (~/Projects/llama-server). It serves a

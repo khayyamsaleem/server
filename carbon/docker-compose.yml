@@ -14,8 +14,14 @@ services:
     volumes:
       - ./hermes/home:/opt/data
       # Managed scope: repo-owned base config overlaid (and locked) on the live
-      # /opt/data/config.yaml. See hermes/managed/config.yaml.
-      - ./hermes/managed:/etc/hermes:ro
+      # /opt/data/config.yaml. See hermes/managed/config.yaml. Mounted through
+      # its parent and found via HERMES_MANAGED_DIR, never bound directly to
+      # /etc/hermes: a checkout of a commit without hermes/managed deletes and
+      # recreates it, and a direct bind keeps the deleted, empty directory, so
+      # Hermes silently runs unmanaged (2026-12-25 on carbon: no model, no
+      # Webapp). hermes/ always holds untracked runtime data (home/), so git
+      # never removes the directory this mount pins.
+      - ./hermes:/srv/hermes:ro
       - ./hermes/workspace:/workspace
       # Host Docker, for host actions (docker ps/logs/exec, the nvidia-smi shim).
       # This is root-equivalent on carbon, as on cherryblossom.
@@ -23,6 +29,7 @@ services:
     environment:
       TZ: America/New_York
       HERMES_HOME: /opt/data
+      HERMES_MANAGED_DIR: /srv/hermes/managed
       HERMES_UID: "1000"
       HERMES_GID: "1000"
       # Webapp on :9119 is served by the gateway itself (webapp.* in
@@ -41,7 +48,9 @@ services:
     healthcheck:
       # Run as hermes, not root: root-owned leases in /opt/data/installs lock
       # the real (uid 1000) process out.
-      test: ["CMD-SHELL", "HOME=/opt/data /command/s6-setuidgid hermes /opt/hermes/.venv/bin/hermes status || exit 1"]
+      # Also unhealthy when the managed scope is missing, not only when the
+      # gateway is down: without it Hermes runs on the bare live config.
+      test: ["CMD-SHELL", "test -s \"$$HERMES_MANAGED_DIR/config.yaml\" && HOME=/opt/data /command/s6-setuidgid hermes /opt/hermes/.venv/bin/hermes status || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3

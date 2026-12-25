@@ -19,16 +19,33 @@ services:
   hermes-watercooler:
     image: hermes-agent:local
     container_name: hermes-watercooler
+    # Fail closed at start: never bring the public bot up without its lockdown.
+    # Wraps the image's own entrypoint; `command` arrives as "$$@".
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        if [ ! -s "$$HERMES_MANAGED_DIR/config.yaml" ]; then
+          echo "hermes-watercooler: lockdown $$HERMES_MANAGED_DIR/config.yaml is missing; refusing to start" >&2
+          exit 78
+        fi
+        exec /opt/hermes/docker/entrypoint-dispatch.sh "$$@"
+      - watercooler-guard
     command: ["gateway", "run"]
     volumes:
       - ./watercooler/home:/opt/data
       # Managed scope: the repo-owned lockdown (zero tools, no plugins, no
-      # memory), overlaid and locked on watercooler/home/config.yaml.
-      - ./watercooler/managed:/etc/hermes:ro
+      # memory), overlaid and locked on watercooler/home/config.yaml. Mounted
+      # through its parent and found via HERMES_MANAGED_DIR, like hermes-agent:
+      # a direct bind of watercooler/managed would keep the deleted, empty
+      # directory after a checkout that recreates it, silently dropping the
+      # lockdown. watercooler/ always holds runtime data in home/.
+      - ./watercooler:/srv/watercooler:ro
       - ./watercooler/workspace:/workspace
     environment:
       TZ: America/New_York
       HERMES_HOME: /opt/data
+      HERMES_MANAGED_DIR: /srv/watercooler/managed
       HERMES_UID: "1000"
       HERMES_GID: "1000"
       XDG_CONFIG_HOME: /workspace/.config
@@ -52,6 +69,18 @@ services:
     networks:
       - watercooler
     restart: unless-stopped
+    healthcheck:
+      # Fail closed while running too: Hermes rereads the managed scope every
+      # turn, so a lockdown that vanished would unlock the bot on its next
+      # message. Stop the container instead (SIGTERM to PID 1, as docker stop
+      # does); restart: unless-stopped then hits the entrypoint guard above,
+      # which keeps it down until the lockdown is back. Only the lockdown is
+      # checked: a gateway that is merely down must not trigger this.
+      test: ["CMD-SHELL", "test -s \"$$HERMES_MANAGED_DIR/config.yaml\" || { kill -TERM 1; exit 1; }"]
+      interval: 10s
+      timeout: 5s
+      retries: 1
+      start_period: 30s
     deploy:
       resources:
         limits:
