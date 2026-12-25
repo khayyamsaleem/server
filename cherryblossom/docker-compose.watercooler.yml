@@ -134,7 +134,7 @@ services:
       # which keeps it down until the lockdown is back. Only the lockdown is
       # checked, and the sandbox files the entrypoint requires: existence only,
       # so a gateway that is merely down or slow never triggers this.
-      test: ["CMD-SHELL", "test -s \"$$HERMES_MANAGED_DIR/config.yaml\" && test -s /opt/data/plugins/unkernel/plugin.yaml && test -s /srv/watercooler-sandbox/tools/bin/python3 && test -s \"/srv/watercooler-sandbox/unkernel/$$UNKERNEL_VERSION/debian.erofs\" || { kill -TERM 1; exit 1; }"]
+      test: ["CMD-SHELL", "test -s \"$$HERMES_MANAGED_DIR/config.yaml\" && test -s /opt/data/plugins/unkernel/plugin.yaml && test -s /srv/watercooler-sandbox/tools/bin/python3 && test -s \"/srv/watercooler-sandbox/unkernel/$$UNKERNEL_VERSION/debian.erofs\" && test -s \"/srv/watercooler-sandbox/unkernel/$$UNKERNEL_VERSION/package/dist/node.mjs\" || { kill -TERM 1; exit 1; }"]
       interval: 10s
       timeout: 5s
       retries: 1
@@ -153,6 +153,8 @@ volumes:
 
 networks:
   # Its own bridge: no route or name resolution to any sibling container
-  # (node-exporter, Grafana, the Hermes dashboard), only outbound internet.
+  # (node-exporter, Grafana, the Hermes dashboard) except SearXNG, only
+  # outbound internet. docker-compose.ai.yml holds the same definition, for
+  # SearXNG when this file is not included; keep the two identical.
   watercooler:
     driver: bridge

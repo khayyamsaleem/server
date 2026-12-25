@@ -69,6 +69,8 @@ platform_toolsets:
   - image_gen
 web:
   search_backend: searxng
+  # SearXNG down means no search, not a third-party one.
+  keyless_fallback: false
 tts:
   provider: edge
 image_gen:

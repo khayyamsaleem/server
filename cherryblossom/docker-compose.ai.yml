@@ -470,3 +470,9 @@ volumes:
     name: open-claw_ollama-data
   open-webui-data:
   sd-data:
+
+networks:
+  # Same definition as in docker-compose.watercooler.yml, so SearXNG still
+  # starts when that file is dropped from the include list. Keep them identical.
+  watercooler:
+    driver: bridge
