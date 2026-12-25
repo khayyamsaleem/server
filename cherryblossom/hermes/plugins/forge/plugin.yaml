@@ -1,0 +1,5 @@
+name: forge
+version: 1.0.0
+description: "Text-to-image on the local Forge (SDXL on the 3090), through the same gateway Open WebUI uses."
+author: khayyamsaleem
+kind: backend

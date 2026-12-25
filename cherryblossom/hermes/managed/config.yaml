@@ -60,6 +60,13 @@ auxiliary:
   compression:
     provider: custom:digitalocean
     model: openai-gpt-oss-20b
+# Pictures on the 3090, through the gateway Open WebUI uses: it swaps the chat model out of the GPU
+# for each one (hermes/plugins/forge). SDXL, text prompts only.
+image_gen:
+  provider: forge
+  forge:
+    base_url: http://ollama-gateway:17860
+    model: sd_xl_base_1.0.safetensors
 tool_output:
   max_bytes: 50000
   max_lines: 2000
