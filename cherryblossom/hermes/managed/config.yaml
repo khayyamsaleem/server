@@ -2,8 +2,17 @@
 # /etc/hermes/config.yaml. Hermes deep-merges it ON TOP of the live
 # /opt/data/config.yaml: every leaf set here wins and is locked in the
 # dashboard/app/CLI ("managed by your administrator"). Lists are replaced
-# wholesale. Anything NOT set here (model, display, mcp_servers, moa, ...)
-# lives in the Hermes-owned live config and survives deploys.
+# wholesale. Anything NOT set here (display, mcp_servers, moa, ...) lives in
+# the Hermes-owned live config. model is pinned here on purpose: the live
+# config.yaml has lost its model block before, leaving Hermes on the stray
+# fireworks provider with an empty model (HTTP 400 "Model is required").
+model:
+  provider: custom
+  base_url: http://ollama-gateway:11434/v1
+  api_mode: chat_completions
+  api_key: ollama-local
+  default: qwen4:35b-a3b-iq4xs
+  context_length: 131072
 # ${VAR} refs expand against the container env (compose environment:).
 agent:
   max_turns: 90
@@ -37,8 +46,10 @@ context:
   engine: compressor
 auxiliary:
   vision:
+    # Same model as the default: OLLAMA_MAX_LOADED_MODELS=1, so a second
+    # vision model would evict the resident one on every image question.
     provider: custom
-    model: qwen3.8-tuned:64k
+    model: qwen4:35b-a3b-iq4xs
   web_extract:
     provider: custom:digitalocean
     model: openai-gpt-oss-20b
