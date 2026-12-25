@@ -126,3 +126,11 @@ providers:
 vault:
   bitwarden:
     binary_path: /opt/data/.local/node/bin/bw
+# Gateway-served Webapp (replaces the deprecated s6 `hermes dashboard` slot).
+# Same address the dashboard had, so tailscale-serve (svc:hermes -> hermes-agent:9119)
+# needs no change. The wildcard bind engages sign-in (basic auth from compose env).
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9119
+  public_url: https://hermes.mango-hawksbill.ts.net
