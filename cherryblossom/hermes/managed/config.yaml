@@ -1,5 +1,6 @@
-# Hermes managed scope: repo-owned base config, mounted read-only at
-# /etc/hermes/config.yaml. Hermes deep-merges it ON TOP of the live
+# Hermes managed scope: repo-owned base config, read-only in the container at
+# /srv/hermes/managed/config.yaml ($HERMES_MANAGED_DIR, see the hermes-agent
+# service in docker-compose.ai.yml). Hermes deep-merges it ON TOP of the live
 # /opt/data/config.yaml: every leaf set here wins and is locked in the
 # dashboard/app/CLI ("managed by your administrator"). Lists are replaced
 # wholesale. Anything NOT set here (display, mcp_servers, moa, ...) lives in
