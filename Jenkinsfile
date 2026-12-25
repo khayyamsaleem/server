@@ -19,6 +19,10 @@ pipeline {
         CHERRYBLOSSOM_ROOT_USER = 'root'
         CHERRYBLOSSOM_DEPLOY_DIR = '/home/khayyam/server'
 
+        CARBON_HOST = 'carbon'
+        CARBON_USER = 'khayyam'
+        CARBON_DEPLOY_DIR = '/home/khayyam/server'
+
         SSH_OPTS = '-o StrictHostKeyChecking=no -o ConnectTimeout=10'
     }
 
@@ -98,6 +102,36 @@ pipeline {
                         }
                     }
                 }
+                stage('Deploy carbon') {
+                    steps {
+                        // carbon is a workstation whose GPU is a Thunderbolt eGPU, not an
+                        // always-on server. When it is offline this marks the build UNSTABLE
+                        // instead of failing it, so juul and cherryblossom still deploy. Pull
+                        // and deploy share one stage for the same reason: a failed pull in
+                        // the Pull stage would stop every node's deploy.
+                        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                            sshagent(credentials: ['server-deploy-key']) {
+                                sh """
+                                    ssh ${SSH_OPTS} ${CARBON_USER}@${CARBON_HOST} '
+                                        git -C ${CARBON_DEPLOY_DIR} fetch origin &&
+                                        git -C ${CARBON_DEPLOY_DIR} reset --hard origin/master &&
+                                        cd ${CARBON_DEPLOY_DIR}/carbon &&
+                                        # Docker would create missing bind-mount sources as root,
+                                        # locking the hermes user (uid 1000) out of its home.
+                                        mkdir -p hermes/home hermes/workspace &&
+                                        docker compose up -d --remove-orphans &&
+                                        # serve.json is a single-file bind mount: the reset swaps its
+                                        # inode and a running sidecar keeps reading the old file.
+                                        if ! docker compose exec -T tailscale cat /config/serve.json | cmp -s - tailscale-serve.json; then
+                                            echo "tailscale-serve.json changed, recreating the sidecar..."
+                                            docker compose up -d --force-recreate tailscale
+                                        fi
+                                    '
+                                """
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -163,8 +197,11 @@ pipeline {
         failure {
             echo 'Deployment failed — check stage logs for details.'
         }
+        unstable {
+            echo 'juul and cherryblossom deployed; carbon did not (offline or failed) — check its stage.'
+        }
         success {
-            echo 'Both nodes updated successfully.'
+            echo 'All nodes updated successfully.'
         }
     }
 }

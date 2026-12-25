@@ -1,6 +1,6 @@
 # server
 
-Docker Compose configurations for two homelab nodes connected via [Tailscale](https://tailscale.com/).
+Docker Compose configurations for three homelab nodes connected via [Tailscale](https://tailscale.com/).
 
 ## Nodes
 
@@ -35,13 +35,30 @@ On-prem server (Arch Linux) with NVIDIA GPU and attached storage.
 - **monitoring** — node-exporter, cAdvisor, Promtail (ships logs to Loki on juul)
 - **infra** — Watchtower
 
+### carbon
+
+Arch-based workstation (Omarchy) with a GTX 1080 Ti on a Thunderbolt eGPU. It runs a
+llama.cpp server outside this repo (`~/Projects/llama-server`, host port 8080, started by
+`llama-egpu.service` only while the eGPU is attached).
+
+**Stack** (`carbon/`):
+- **hermes-agent** — Hermes gateway + Webapp on :9119, using the local llama.cpp model
+  (`hermes/managed/config.yaml`); host Docker via the socket, `nvidia-smi` proxied into the
+  llama container
+- **tailscale** — sidecar `carbon-docker` serving `svc:hermes-carbon` ->
+  `https://hermes-carbon.<tailnet>.ts.net`
+
+Jenkins deploys it like the other nodes, but an unreachable carbon only marks the build
+unstable. carbon uses OpenSSH (Tailscale SSH off), with Jenkins' deploy key in
+`~/.ssh/authorized_keys`, like cherryblossom.
+
 ## Setup
 
 ### Prerequisites
 
 - Docker and Docker Compose v2
-- Tailscale installed and authenticated on both nodes
-- NVIDIA Container Toolkit on cherryblossom (for GPU access)
+- Tailscale installed and authenticated on every node
+- NVIDIA Container Toolkit on cherryblossom and carbon (for GPU access)
 
 ### Deployment
 
@@ -61,6 +78,11 @@ docker compose up -d
 **cherryblossom** additionally requires:
 - PicoClaw source at `/home/khayyam/dev/pico-claw` (built locally)
 - Jellyfin media drive mounted at `/mnt/jellydrive-01`
+
+**carbon** additionally requires:
+- The llama.cpp server running on host port 8080 (`~/Projects/llama-server`)
+- A logged-in `carbon_tailscale-state` volume (see the comment on `TS_AUTHKEY` in
+  `carbon/docker-compose.yml`)
 
 ### Architecture
 

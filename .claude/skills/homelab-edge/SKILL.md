@@ -6,12 +6,13 @@ description: Manage how this homelab's services are reached — tailnet-only Tai
 # Homelab edge: Tailscale + Cloudflare
 
 ## Topology (verify live before acting; this drifts)
-- **Tailnet:** `mango-hawksbill.ts.net`. Two tagged (`tag:infra-overlay`) Docker sidecars serve containers to the tailnet:
+- **Tailnet:** `mango-hawksbill.ts.net`. Three tagged (`tag:infra-overlay`) Docker sidecars serve containers to the tailnet:
   - `cherryblossom-docker`: `cherryblossom/tailscale-serve.json`, service `tailscale` in `cherryblossom/docker-compose.infra.yml`
   - `juul-docker`: `juul/tailscale-serve.json`, service `tailscale` in `juul/docker-compose.networking.yml`. Traefik (`proxy`) shares its netns.
-- **Tailnet-only apps** are Tailscale Services (`Services` block in serve.json), one HTTPS name each: `svc:hermes`, `svc:code`, `svc:forge`, `svc:torrent` (cherryblossom); `svc:grafana`, `svc:traefik` (juul). Each one is `https://<name>.mango-hawksbill.ts.net`.
+  - `carbon-docker`: `carbon/tailscale-serve.json`, service `tailscale` in `carbon/docker-compose.yml`.
+- **Tailnet-only apps** are Tailscale Services (`Services` block in serve.json), one HTTPS name each: `svc:hermes`, `svc:code`, `svc:forge`, `svc:torrent` (cherryblossom); `svc:grafana`, `svc:traefik` (juul); `svc:hermes-carbon` (carbon). Each one is `https://<name>.mango-hawksbill.ts.net`.
 - **Public apps:** Cloudflare (proxied DNS) → juul Traefik (`juul/dynamic/*.yml`, plus docker labels) → `cherryblossom-docker:<port>` TCP forwards on the tailnet. The https entrypoint only admits Cloudflare and private ranges (`juul/dynamic/cloudflare-only.yml`). Every public app must have **its own login**. Cloudflare Access is no longer used for them.
-- **Deploys:** pushing to `master` makes Jenkins (on juul) run `git reset --hard origin/master` and `docker compose up -d` on both hosts. Merge = deploy.
+- **Deploys:** pushing to `master` makes Jenkins (on juul) run `git reset --hard origin/master` and `docker compose up -d` on juul, cherryblossom and carbon (carbon is optional: offline makes the build UNSTABLE). Merge = deploy.
 
 ## Rules
 - Anything that can execute code or administer the host (OpenCode, Forge, Grafana, Traefik dashboard, Jupyter, Hermes) stays **tailnet-only**. Don't give it a public route.
@@ -31,7 +32,7 @@ description: Manage how this homelab's services are reached — tailnet-only Tai
    ```
 3. Define it: `PUT https://api.tailscale.com/api/v2/tailnet/-/vip-services/svc:NAME` with body `{"name":"svc:NAME","ports":["tcp:443"],"comment":"..."}`.
 4. Policy: add `"svc:NAME": ["tag:infra-overlay"]` to `autoApprovers.services`. GET the policy with `Accept: application/hujson`, `POST .../acl/validate`, then POST with `If-Match: <etag>`.
-5. Merge, then **force-recreate the sidecar**. serve.json is a single-file bind mount, so `git reset` and editors replace the inode and the container keeps reading the stale file. On juul, recreate `tailscale` and `proxy` together, because they share a netns.
+5. Merge, then **force-recreate the sidecar** (carbon's Jenkins stage does this itself when serve.json changed). serve.json is a single-file bind mount, so `git reset` and editors replace the inode and the container keeps reading the stale file. On juul, recreate `tailscale` and `proxy` together, because they share a netns.
 6. Verify: `GET .../vip-services/svc:NAME/devices` shows `approved:auto` / `ready`, and `curl https://NAME.mango-hawksbill.ts.net/` works.
 7. If the app builds absolute URLs (e.g. Grafana `GF_SERVER_ROOT_URL`), set them to the new name.
 
