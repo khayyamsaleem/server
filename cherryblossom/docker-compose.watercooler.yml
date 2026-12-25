@@ -1,7 +1,9 @@
 # Public watercooler bot — deliberately isolated from the rest of the stack.
 #
 # Runs a SECOND Discord bot (not juulbot) for #tech-watercooler only, in its own
-# container, on its own network, with its own HERMES_HOME and zero tools.
+# container, on its own network, with its own HERMES_HOME. Its tools reach the
+# public web and an offline code sandbox (watercooler-sandbox below), never a
+# machine on this network.
 # Rationale, authorization model, and rollback: ./watercooler/README.md
 # Included from docker-compose.yml, so deploys (compose up --remove-orphans)
 # keep it running instead of removing it as an orphan.
@@ -15,34 +17,84 @@
 #   - extra_hosts host.docker.internal
 #   - the default project network (it gets its own, so no sibling access)
 
+# Pins for the code sandbox, shared by the builder (which verifies everything
+# against them) and the bot (so changing one recreates it onto the new build).
+x-watercooler-sandbox-pins: &sandbox-pins
+  # The unkernel terminal backend plugin, at a commit, checked by a hash over
+  # the files build.py installs (see its tree_sha256).
+  PLUGIN_URL: https://codeload.github.com/khayyamsaleem/hermes-unkernel-plugin/tar.gz/37cd106a7b9f9508197e96e42b8f43e39ecedf9d
+  PLUGIN_TREE_SHA256: 696d273bb30d13eaf7b3ba5bb2c12fc11052aa0f6b9876cd33cf14b2f3813b18
+  # The unkernel release the guest runs. The plugin records its npm integrity
+  # and image hashes; build.py fetches both through the plugin's assets.py.
+  # Keep it equal to terminal.unkernel_version in watercooler/managed/config.yaml.
+  UNKERNEL_VERSION: 0.2.0-261127-3b71fa5
+  # Standalone aarch64 CPython for the guest (astral-sh/python-build-standalone).
+  PYTHON_URL: https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-aarch64-unknown-linux-gnu-install_only.tar.gz
+  PYTHON_SHA256: afa942232391bfac4d2be350fc27cb5d9cff324ec3f1e6c512d7d3d9d59d8737
+  # sha256sum of watercooler/sandbox/requirements.txt (hash-locked wheels).
+  REQUIREMENTS_SHA256: cb937a0b4247838f0d569cf0ce66d6e54cbb400906b363a31340d7e21a4016f3
+
 services:
+  # One-shot: fetches and verifies the code sandbox into two named volumes, then
+  # exits. A deploy that changes no pin is a no-op (build.py's stamps). Named
+  # volumes, not bind mounts, so no checkout in this tree can swap or empty them.
+  watercooler-sandbox:
+    image: python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+    container_name: watercooler-sandbox
+    command: ["python", "-I", "/src/build.py"]
+    environment:
+      <<: *sandbox-pins
+      PIP_ROOT_USER_ACTION: ignore
+      PIP_NO_CACHE_DIR: "1"
+    volumes:
+      - ./watercooler/sandbox:/src:ro
+      - watercooler-plugins:/out/plugins
+      - watercooler-sandbox:/out/sandbox
+    networks:
+      - watercooler
+    restart: "no"
+
   hermes-watercooler:
     image: hermes-agent:local
     container_name: hermes-watercooler
-    # Fail closed at start: never bring the public bot up without its lockdown.
+    # Fail closed at start: never bring the public bot up without its lockdown,
+    # or without its code sandbox. With terminal.backend unkernel and no plugin
+    # to provide it, execute_code falls back to running code in this container
+    # (behind an approval prompt); without python3 it just errors.
     # Wraps the image's own entrypoint; `command` arrives as "$$@".
     entrypoint:
       - /bin/sh
       - -c
       - |
-        if [ ! -s "$$HERMES_MANAGED_DIR/config.yaml" ]; then
-          echo "hermes-watercooler: lockdown $$HERMES_MANAGED_DIR/config.yaml is missing; refusing to start" >&2
-          exit 78
-        fi
+        for f in "$$HERMES_MANAGED_DIR/config.yaml" /opt/data/plugins/unkernel/plugin.yaml /srv/watercooler-sandbox/tools/bin/python3 \
+                 "/srv/watercooler-sandbox/unkernel/$$UNKERNEL_VERSION/debian.erofs" "/srv/watercooler-sandbox/unkernel/$$UNKERNEL_VERSION/package/dist/node.mjs"; do
+          if [ ! -s "$$f" ]; then
+            echo "hermes-watercooler: $$f is missing; refusing to start" >&2
+            exit 78
+          fi
+        done
         exec /opt/hermes/docker/entrypoint-dispatch.sh "$$@"
       - watercooler-guard
     command: ["gateway", "run"]
+    depends_on:
+      watercooler-sandbox:
+        condition: service_completed_successfully
     volumes:
       - ./watercooler/home:/opt/data
-      # Managed scope: the repo-owned lockdown (zero tools, no plugins, no
-      # memory), overlaid and locked on watercooler/home/config.yaml. Mounted
+      # Managed scope: the repo-owned lockdown (a fixed tool list, one plugin,
+      # owner-only commands), overlaid and locked on watercooler/home/config.yaml. Mounted
       # through its parent and found via HERMES_MANAGED_DIR, like hermes-agent:
       # a direct bind of watercooler/managed would keep the deleted, empty
       # directory after a checkout that recreates it, silently dropping the
       # lockdown. watercooler/ always holds runtime data in home/.
       - ./watercooler:/srv/watercooler:ro
       - ./watercooler/workspace:/workspace
+      # The code sandbox, read-only: the plugin as this home's only plugins/
+      # dir (nothing can drop another one in), and the guest's python3.
+      - watercooler-plugins:/opt/data/plugins:ro
+      - watercooler-sandbox:/srv/watercooler-sandbox:ro
     environment:
+      <<: *sandbox-pins
       TZ: America/New_York
       HERMES_HOME: /opt/data
       HERMES_MANAGED_DIR: /srv/watercooler/managed
@@ -51,6 +103,11 @@ services:
       XDG_CONFIG_HOME: /workspace/.config
       # Provider key for the model (already in this stack's .env).
       DIGITALOCEAN_ACCESS_TOKEN: ${DIGITALOCEAN_ACCESS_TOKEN:-}
+      # web_search backend: the stack's SearXNG, reachable because searxng
+      # also joins the watercooler network (docker-compose.ai.yml).
+      SEARXNG_URL: http://searxng:8080
+      # Tool writes (TTS clips) only inside the audio cache.
+      HERMES_WRITE_SAFE_ROOT: /opt/data/cache/audio
       # Its own bot — NEVER reuse DISCORD_BOT_TOKEN (juulbot) here: two gateways
       # on one token means one adapter gets parked. Unset, the gateway idles
       # ("No messaging platforms enabled"); adding it to .env changes this
@@ -75,8 +132,9 @@ services:
       # message. Stop the container instead (SIGTERM to PID 1, as docker stop
       # does); restart: unless-stopped then hits the entrypoint guard above,
       # which keeps it down until the lockdown is back. Only the lockdown is
-      # checked: a gateway that is merely down must not trigger this.
-      test: ["CMD-SHELL", "test -s \"$$HERMES_MANAGED_DIR/config.yaml\" || { kill -TERM 1; exit 1; }"]
+      # checked, and the sandbox files the entrypoint requires: existence only,
+      # so a gateway that is merely down or slow never triggers this.
+      test: ["CMD-SHELL", "test -s \"$$HERMES_MANAGED_DIR/config.yaml\" && test -s /opt/data/plugins/unkernel/plugin.yaml && test -s /srv/watercooler-sandbox/tools/bin/python3 && test -s \"/srv/watercooler-sandbox/unkernel/$$UNKERNEL_VERSION/debian.erofs\" && test -s \"/srv/watercooler-sandbox/unkernel/$$UNKERNEL_VERSION/package/dist/node.mjs\" || { kill -TERM 1; exit 1; }"]
       interval: 10s
       timeout: 5s
       retries: 1
@@ -84,11 +142,19 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.00"
-          memory: 1G
+          # Each active session's code runs in its own guest (2 vCPUs, 1.5 GiB
+          # of wasm memory); Hermes powers a guest off after 5 idle minutes.
+          cpus: "4.00"
+          memory: 6G
+
+volumes:
+  watercooler-plugins:
+  watercooler-sandbox:
 
 networks:
   # Its own bridge: no route or name resolution to any sibling container
-  # (node-exporter, Grafana, the Hermes dashboard), only outbound internet.
+  # (node-exporter, Grafana, the Hermes dashboard) except SearXNG, only
+  # outbound internet. docker-compose.ai.yml holds the same definition, for
+  # SearXNG when this file is not included; keep the two identical.
   watercooler:
     driver: bridge

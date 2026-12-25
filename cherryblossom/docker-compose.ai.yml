@@ -151,6 +151,11 @@ services:
     image: searxng/searxng:latest
     volumes:
     - ./searxng-settings.yml:/etc/searxng/settings.yml:ro
+    networks:
+    - default
+    # The public watercooler bot's web_search backend: this joins its isolated
+    # network so the bot reaches SearXNG and nothing else in the stack.
+    - watercooler
     environment:
       SEARXNG_BASE_URL: http://searxng:8080/
       SEARXNG_SECRET: ${SEARXNG_SECRET:-}
@@ -465,3 +470,9 @@ volumes:
     name: open-claw_ollama-data
   open-webui-data:
   sd-data:
+
+networks:
+  # Same definition as in docker-compose.watercooler.yml, so SearXNG still
+  # starts when that file is dropped from the include list. Keep them identical.
+  watercooler:
+    driver: bridge
