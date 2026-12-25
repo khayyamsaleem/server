@@ -4,9 +4,10 @@ services:
   # explicit tag. With the shared :latest tag, watchtower (enabled on
   # ollama-mgmt only) moved the tag under the running 3090, which then jumped
   # 0.34.4 -> 0.40.15 on its next restart and crash-looped on the models mount.
-  # Bump both tags together, deliberately.
+  # Bump both tags together, deliberately. >= 0.40.21 is required by the qwen4
+  # models (REQUIRES 0.40.21; qwen4exp arch, DRAFT layers for MTP sidecars).
   ollama-mgmt:
-    image: ollama/ollama:0.40.15
+    image: ollama/ollama:0.40.24
     volumes:
     - ollama-data:/root/.ollama
     deploy:
@@ -30,7 +31,7 @@ services:
     - 127.0.0.1:11434:11434
 
   ollama-3090:
-    image: ollama/ollama:0.40.15   # keep in lockstep with ollama-mgmt
+    image: ollama/ollama:0.40.24   # keep in lockstep with ollama-mgmt
     profiles: ["gpu-3090"]
     volumes:
     # rw (not :ro): Ollama >= 0.40 writes/cleans `manifests-v2` in the models

@@ -1,0 +1,20 @@
+# Qwen4-35B-A3B abliterated: hletrd/Qwen4-35B-A3B-Uncensored-GGUF Q3_K_M (imatrix,
+# rank-3 directional ablation, KL 0.076 vs original BF16) + mmproj-BF16 + MTP Q4_K_M
+# drafter sidecar. Q3_K_M rather than IQ4_XS: the sidecar drafter brings its own
+# ~1.5 GiB context, and the IQ4_XS trunk then overflows 3 layers to the CPU.
+FROM /gguf/Qwen4-35B-A3B-Uncensored-Q3_K_M.gguf
+FROM /gguf/mmproj-Qwen4-35B-A3B-BF16.gguf
+DRAFT /gguf/mtp-Qwen4-35B-A3B-Q4_K_M.gguf
+TEMPLATE {{ .Prompt }}
+RENDERER qwen4
+PARSER qwen4
+REQUIRES 0.40.21
+PARAMETER num_ctx 131072
+PARAMETER num_batch 1024
+PARAMETER draft_num_predict 3
+PARAMETER temperature 1
+PARAMETER top_p 0.95
+PARAMETER top_k 20
+PARAMETER min_p 0
+PARAMETER repeat_penalty 1
+PARAMETER presence_penalty 0

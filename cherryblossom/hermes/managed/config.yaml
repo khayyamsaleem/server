@@ -6,12 +6,15 @@
 # the Hermes-owned live config. model is pinned here on purpose: the live
 # config.yaml has lost its model block before, leaving Hermes on the stray
 # fireworks provider with an empty model (HTTP 400 "Model is required").
+# Primary is the abliterated Qwen4 build (hletrd/Qwen4-35B-A3B-Uncensored-GGUF
+# Q3_K_M + MTP drafter sidecar, see qwen4-opt/Modelfile.abliterated-q3km);
+# stock qwen4:35b-a3b-iq4xs is kept on the 3090 as the rollback.
 model:
   provider: custom
   base_url: http://ollama-gateway:11434/v1
   api_mode: chat_completions
   api_key: ollama-local
-  default: qwen4:35b-a3b-iq4xs
+  default: qwen4-abliterated:35b-a3b-q3km
   context_length: 131072
 # ${VAR} refs expand against the container env (compose environment:).
 agent:
@@ -49,7 +52,7 @@ auxiliary:
     # Same model as the default: OLLAMA_MAX_LOADED_MODELS=1, so a second
     # vision model would evict the resident one on every image question.
     provider: custom
-    model: qwen4:35b-a3b-iq4xs
+    model: qwen4-abliterated:35b-a3b-q3km
   web_extract:
     provider: custom:digitalocean
     model: openai-gpt-oss-20b
@@ -117,6 +120,8 @@ providers:
     name: ollama-local
     api_key: ollama-local
     models:
+      qwen4-abliterated:35b-a3b-q3km:
+        context_length: 131072
       qwen3.8-tuned:64k:
         context_length: 65536
       qwen3.8-tuned:100k:
