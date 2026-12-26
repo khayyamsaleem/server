@@ -7,8 +7,11 @@ llama.cpp server on its GPU. The container shares the host's network namespace,
 so the real home LAN is directly visible.
 
 - For any question about devices on the network, run `lan-scan` first. It prints
-  the interfaces, the default route, the neighbour table, an ARP sweep with MACs
-  and vendors, and an nmap ping sweep of the local subnet.
+  the interfaces, the default route, and then one `== devices` table: IP, MAC,
+  vendor, hostname, one line per device.
+- Report those device lines verbatim. Do not rebuild the table from `ip neigh`,
+  `/proc/net/arp` or raw nmap output — copying the wrong MAC onto the wrong IP is
+  the usual failure here.
 - Take the subnet from that output or `ip -4 addr show scope global`; never guess
   it, and never treat 172.17/172.18/172.19 (docker bridges) or 100.64.0.0/10
   (tailnet) as the LAN. The Wi-Fi interface's address is the LAN.
