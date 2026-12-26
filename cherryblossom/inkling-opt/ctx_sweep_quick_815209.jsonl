@@ -1,0 +1,4 @@
+{"ctx": 8192, "size_vram_gib": 14.61, "load_s": 3.7, "decode_tok_s": 63.48, "prefill_16k_tok_s": 1197.9, "sm_mhz": "1950", "power_w": "315.30", "util_pct": "97"}
+{"ctx": 32768, "size_vram_gib": 19.25, "load_s": 3.6, "decode_tok_s": 64.19, "prefill_16k_tok_s": 1209.9, "sm_mhz": "1950", "power_w": "315.61", "util_pct": "96"}
+{"ctx": 64000, "size_vram_gib": 18.87, "load_s": 3.5, "decode_tok_s": 64.01, "prefill_16k_tok_s": 1207.1, "sm_mhz": "1950", "power_w": "323.61", "util_pct": "98"}
+{"ctx": 131072, "size_vram_gib": 19.78, "load_s": 5.4, "decode_tok_s": 9.61, "prefill_16k_tok_s": 134.2, "sm_mhz": "1695", "power_w": "112.78", "util_pct": "10"}

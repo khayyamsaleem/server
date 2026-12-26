@@ -1,0 +1,120 @@
+{
+  "model": "qwen4:35b-a3b-iq4xs",
+  "base": "http://172.17.0.22:11434",
+  "tps": {
+    "warmup": {
+      "prompt_tokens": 26,
+      "eval_tokens": 3,
+      "pp_tps": 0.7,
+      "tg_tps": 4.5,
+      "load_s": 90.06,
+      "prefill_s": 35.92,
+      "decode_s": 0.66,
+      "wall_s": 126.65,
+      "has_thinking": false,
+      "content_preview": "OK."
+    },
+    "short_code": {
+      "prompt_tokens": 63,
+      "eval_tokens": 512,
+      "pp_tps": 9.8,
+      "tg_tps": 210.4,
+      "load_s": 0.0,
+      "prefill_s": 6.44,
+      "decode_s": 2.43,
+      "wall_s": 8.88,
+      "has_thinking": false,
+      "content_preview": "```python\n\"\"\"\nLRU Cache implementation using a doubly linked list and hash map.\nAll operations (get, put, delete) run in"
+    },
+    "short_prose": {
+      "prompt_tokens": 62,
+      "eval_tokens": 400,
+      "pp_tps": 877.2,
+      "tg_tps": 180.5,
+      "load_s": 0.0,
+      "prefill_s": 0.07,
+      "decode_s": 2.22,
+      "wall_s": 2.3,
+      "has_thinking": false,
+      "content_preview": "# GPU Memory Bandwidth, KV Cache Quantization, FlashAttention, and Multi-Token Prediction: How They Interact During LLM "
+    },
+    "think_math": {
+      "prompt_tokens": 120,
+      "eval_tokens": 600,
+      "pp_tps": 100.8,
+      "tg_tps": 201.6,
+      "load_s": 0.0,
+      "prefill_s": 1.19,
+      "decode_s": 2.98,
+      "wall_s": 4.2,
+      "has_thinking": true,
+      "content_preview": "## Step 1 \u2014 List the fixed (non\u2011KV) allocations\n\n| Item | MiB |\n|---|---|\n| Weights | 19,110 |\n| mmproj (vision projecto"
+    },
+    "agent_8k_cold": {
+      "prompt_tokens": 7332,
+      "eval_tokens": 86,
+      "pp_tps": 4072.4,
+      "tg_tps": 155.2,
+      "load_s": 0.0,
+      "prefill_s": 1.8,
+      "decode_s": 0.55,
+      "wall_s": 2.39,
+      "has_thinking": false,
+      "content_preview": "I'm Hermes, an infrastructure assistant. My three key duties are:\n\n1. **Managing cluster and container infrastructure**,"
+    },
+    "agent_8k_warm": {
+      "prompt_tokens": 7445,
+      "eval_tokens": 155,
+      "pp_tps": 75829.3,
+      "tg_tps": 177.0,
+      "load_s": 0.0,
+      "prefill_s": 0.1,
+      "decode_s": 0.88,
+      "wall_s": 0.98,
+      "has_thinking": false,
+      "content_preview": "```bash\n#!/bin/bash\nnvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv\ndocker ps --format \"table {{"
+    },
+    "long_32k": {
+      "prompt_tokens": 40671,
+      "eval_tokens": 12,
+      "pp_tps": 3997.0,
+      "tg_tps": 189.9,
+      "load_s": 0.0,
+      "prefill_s": 10.18,
+      "decode_s": 0.06,
+      "wall_s": 10.35,
+      "has_thinking": false,
+      "content_preview": "ORCHID-7492-ALPHA",
+      "needle_ok": true
+    },
+    "_gpu": {
+      "vram_used_mib": 23198,
+      "vram_free_mib": 944,
+      "vram_total_mib": 24576,
+      "temp_c": 56.72,
+      "power_w": 381.55
+    },
+    "_ps": [
+      {
+        "name": "qwen4:35b-a3b-iq4xs",
+        "model": "qwen4:35b-a3b-iq4xs",
+        "size": 20786236619,
+        "digest": "a36a947a86b12c34c6ad9ad222c51ee933e530ab5f2d4259a1ed09dc4e88875b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen4exp",
+          "families": [
+            "qwen4exp"
+          ],
+          "parameter_size": "56.4B",
+          "quantization_level": "IQ4_XS"
+        },
+        "expires_at": "2319-03-30T07:14:07.323153028Z",
+        "size_vram": 20786236619,
+        "context_length": 131072,
+        "runner": "llamacpp"
+      }
+    ]
+  }
+}

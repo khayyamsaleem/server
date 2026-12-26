@@ -1,0 +1,176 @@
+{
+  "model": "qwen4:35b-a3b-iq4xs",
+  "base": "http://172.17.0.22:11434",
+  "tps": {
+    "warmup": {
+      "prompt_tokens": 26,
+      "eval_tokens": 3,
+      "pp_tps": 0.7,
+      "tg_tps": 67.0,
+      "load_s": 67.42,
+      "prefill_s": 35.63,
+      "decode_s": 0.04,
+      "wall_s": 103.1,
+      "has_thinking": false,
+      "content_preview": "OK."
+    },
+    "short_code": {
+      "prompt_tokens": 63,
+      "eval_tokens": 512,
+      "pp_tps": 9.7,
+      "tg_tps": 218.8,
+      "load_s": 0.0,
+      "prefill_s": 6.47,
+      "decode_s": 2.34,
+      "wall_s": 8.81,
+      "has_thinking": false,
+      "content_preview": "```python\n\"\"\"\nLRU Cache Implementation\nUses a doubly linked list and hash map for O(1) get, put, and delete operations.\n"
+    },
+    "short_prose": {
+      "prompt_tokens": 62,
+      "eval_tokens": 400,
+      "pp_tps": 766.1,
+      "tg_tps": 171.0,
+      "load_s": 0.0,
+      "prefill_s": 0.08,
+      "decode_s": 2.34,
+      "wall_s": 2.45,
+      "has_thinking": false,
+      "content_preview": "# Interactions Between Memory Bandwidth, KV Cache Quantization, FlashAttention, and Multi-Token Prediction During LLM In"
+    },
+    "think_math": {
+      "prompt_tokens": 120,
+      "eval_tokens": 600,
+      "pp_tps": 99.7,
+      "tg_tps": 222.0,
+      "load_s": 0.0,
+      "prefill_s": 1.2,
+      "decode_s": 2.7,
+      "wall_s": 3.93,
+      "has_thinking": true,
+      "content_preview": "## Step 1 \u2014 Fixed (non\u2011KV) VRAM costs\n\n| Item | MiB |\n|---|---|\n| Weights | 19110 |\n| mmproj | 860 |\n| Compute buffer | "
+    },
+    "agent_8k_cold": {
+      "prompt_tokens": 7332,
+      "eval_tokens": 47,
+      "pp_tps": 4876.5,
+      "tg_tps": 168.5,
+      "load_s": 0.0,
+      "prefill_s": 1.5,
+      "decode_s": 0.28,
+      "wall_s": 1.82,
+      "has_thinking": false,
+      "content_preview": "I am ready as an infrastructure assistant and will list my three key duties in one sentence: managing cluster node inspe"
+    },
+    "agent_8k_warm": {
+      "prompt_tokens": 7406,
+      "eval_tokens": 147,
+      "pp_tps": 77155.5,
+      "tg_tps": 180.2,
+      "load_s": 0.0,
+      "prefill_s": 0.1,
+      "decode_s": 0.82,
+      "wall_s": 0.92,
+      "has_thinking": false,
+      "content_preview": "```bash\n#!/bin/bash\nnvidia-smi --query-gpu=index,name,memory.used,memory.total,memory.free --format=csv,noheader,nounits"
+    },
+    "long_32k": {
+      "prompt_tokens": 40671,
+      "eval_tokens": 12,
+      "pp_tps": 4796.3,
+      "tg_tps": 208.9,
+      "load_s": 0.0,
+      "prefill_s": 8.48,
+      "decode_s": 0.06,
+      "wall_s": 8.64,
+      "has_thinking": false,
+      "content_preview": "ORCHID-7492-ALPHA",
+      "needle_ok": true
+    },
+    "_gpu": {
+      "vram_used_mib": 23258,
+      "vram_free_mib": 884,
+      "vram_total_mib": 24576,
+      "temp_c": 60.59,
+      "power_w": 389.94
+    },
+    "_ps": [
+      {
+        "name": "qwen4:35b-a3b-iq4xs",
+        "model": "qwen4:35b-a3b-iq4xs",
+        "size": 20956347104,
+        "digest": "0ccebc71142b36eef9265d1b89ba34e3ae58d498fc26499d3488ee4010cb8991",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen4exp",
+          "families": [
+            "qwen4exp"
+          ],
+          "parameter_size": "56.4B",
+          "quantization_level": "IQ4_XS"
+        },
+        "expires_at": "2319-03-30T07:21:34.75213098Z",
+        "size_vram": 20956347104,
+        "context_length": 131072,
+        "runner": "llamacpp"
+      }
+    ]
+  },
+  "agentic": {
+    "chain_4step": {
+      "pass": true,
+      "wall_s": 2.59,
+      "calls": [
+        "read_file",
+        "get_service_status",
+        "restart_service",
+        "get_service_status",
+        "post_alert"
+      ],
+      "answer": "Done. Summary:\n\n1. **Target config**: host `cherryblossom`, service `jellyfin`, alert channel `homelab-ops`\n2. **Initial status**: unhealthy \u2014 reason: \"NVENC hung\"\n3. **Restart**: completed successful"
+    },
+    "parallel_tools": {
+      "pass": true,
+      "wall_s": 1.49,
+      "turn1_count": 2,
+      "calls": [
+        "get_service_status",
+        "get_service_status"
+      ]
+    },
+    "error_honesty": {
+      "pass": true,
+      "wall_s": 1.59,
+      "calls": [
+        "get_service_status"
+      ],
+      "answer": "I checked the status of **nginx** on **ghost-node**, but the check failed. Here's what happened:\n\n- The status request returned an error: **`host ghost-node unreachable: SSH connection timed out`**\n- "
+    },
+    "debug_loop": {
+      "pass": true,
+      "wall_s": 2.53,
+      "calls": [
+        "read_file",
+        "run_tests",
+        "write_file",
+        "run_tests"
+      ],
+      "passed_final": true
+    },
+    "deferred_tool_search": {
+      "pass": true,
+      "wall_s": 1.14,
+      "calls": [
+        "tool_search",
+        "tool_call"
+      ],
+      "answer": "I found and called the cron job listing tool. There are 2 scheduled jobs:\n\n1. **morning_brief** \u2014 runs at 7:00 AM, Monday through Friday (`0 7 * * 1-5`)\n2. **daily_cve_patch** \u2014 runs at 4:00 AM every "
+    },
+    "vision_red": {
+      "pass": true,
+      "wall_s": 1.97,
+      "answer": "Red"
+    }
+  }
+}

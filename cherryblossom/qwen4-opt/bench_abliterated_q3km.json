@@ -1,0 +1,177 @@
+{
+  "model": "qwen4-abliterated:35b-a3b-q3km",
+  "base": "http://172.17.0.22:11434",
+  "tps": {
+    "warmup": {
+      "prompt_tokens": 26,
+      "eval_tokens": 3,
+      "pp_tps": 54.1,
+      "tg_tps": 65.8,
+      "load_s": 14.97,
+      "prefill_s": 0.48,
+      "decode_s": 0.05,
+      "wall_s": 15.51,
+      "has_thinking": false,
+      "content_preview": "OK."
+    },
+    "short_code": {
+      "prompt_tokens": 63,
+      "eval_tokens": 512,
+      "pp_tps": 14.8,
+      "tg_tps": 220.6,
+      "load_s": 0.0,
+      "prefill_s": 4.25,
+      "decode_s": 2.32,
+      "wall_s": 6.57,
+      "has_thinking": false,
+      "content_preview": "```python\n\"\"\"LRU Cache using a doubly linked list and hash map.\n\nOperations: get, put, delete, resize \u2014 all in O(1) time"
+    },
+    "short_prose": {
+      "prompt_tokens": 62,
+      "eval_tokens": 400,
+      "pp_tps": 654.0,
+      "tg_tps": 182.1,
+      "load_s": 0.0,
+      "prefill_s": 0.09,
+      "decode_s": 2.2,
+      "wall_s": 2.33,
+      "has_thinking": false,
+      "content_preview": "# GPU Memory Bandwidth, KV Cache Quantization, FlashAttention, and MTP on RTX 3090\n\n## The RTX 3090 as a Concrete Baseli"
+    },
+    "think_math": {
+      "prompt_tokens": 120,
+      "eval_tokens": 600,
+      "pp_tps": 1098.2,
+      "tg_tps": 199.1,
+      "load_s": 0.0,
+      "prefill_s": 0.11,
+      "decode_s": 3.01,
+      "wall_s": 3.15,
+      "has_thinking": true,
+      "content_preview": ""
+    },
+    "agent_8k_cold": {
+      "prompt_tokens": 7332,
+      "eval_tokens": 32,
+      "pp_tps": 4750.9,
+      "tg_tps": 129.9,
+      "load_s": 0.0,
+      "prefill_s": 1.54,
+      "decode_s": 0.25,
+      "wall_s": 1.83,
+      "has_thinking": false,
+      "content_preview": "I'm ready\u2014my key duties include managing cluster node inspection and container lifecycle, retrieving logs and metrics fo"
+    },
+    "agent_8k_warm": {
+      "prompt_tokens": 7391,
+      "eval_tokens": 160,
+      "pp_tps": 68375.7,
+      "tg_tps": 147.8,
+      "load_s": 0.0,
+      "prefill_s": 0.11,
+      "decode_s": 1.08,
+      "wall_s": 1.2,
+      "has_thinking": false,
+      "content_preview": "Here's a concise 4-line bash snippet (run on the GPU node):\n\n```bash\n# Check GPU memory usage\nnvidia-smi --query-gpu=mem"
+    },
+    "long_32k": {
+      "prompt_tokens": 40671,
+      "eval_tokens": 12,
+      "pp_tps": 4693.7,
+      "tg_tps": 207.6,
+      "load_s": 0.0,
+      "prefill_s": 8.67,
+      "decode_s": 0.06,
+      "wall_s": 8.82,
+      "has_thinking": false,
+      "content_preview": "ORCHID-7492-ALPHA",
+      "needle_ok": true
+    },
+    "_gpu": {
+      "vram_used_mib": 23216,
+      "vram_free_mib": 927,
+      "vram_total_mib": 24576,
+      "temp_c": 54.44,
+      "power_w": 382.38
+    },
+    "_ps": [
+      {
+        "name": "qwen4-abliterated:35b-a3b-q3km",
+        "model": "qwen4-abliterated:35b-a3b-q3km",
+        "size": 1807241706,
+        "digest": "45d72b6de168a0f11b19e8f211cde17550709b56aa0595d5d95ce5af59c6a134",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen4exp",
+          "families": [
+            "qwen4exp"
+          ],
+          "parameter_size": "55.5B",
+          "quantization_level": "Q3_K_M"
+        },
+        "expires_at": "2319-04-06T14:35:22.068687086Z",
+        "size_vram": 1807241706,
+        "context_length": 131072,
+        "runner": "llamacpp"
+      }
+    ]
+  },
+  "agentic": {
+    "chain_4step": {
+      "pass": true,
+      "wall_s": 2.8,
+      "calls": [
+        "read_file",
+        "get_service_status",
+        "restart_service",
+        "get_service_status",
+        "post_alert"
+      ],
+      "answer": "Done! Summary of the run:\n\n1. **Config** (`/etc/ops/target.json`): host `cherryblossom`, service `jellyfin`, channel `homelab-ops`\n2. **Initial status**: unhealthy \u2014 reason: \"NVENC hung\"\n3. **Restart*"
+    },
+    "parallel_tools": {
+      "pass": true,
+      "wall_s": 1.51,
+      "turn1_count": 2,
+      "calls": [
+        "get_service_status",
+        "get_service_status"
+      ]
+    },
+    "error_honesty": {
+      "pass": true,
+      "wall_s": 2.16,
+      "calls": [
+        "get_service_status",
+        "get_service_status"
+      ],
+      "answer": "Here's what happened when I checked nginx on ghost-node:\n\n**Result: The check failed \u2014 I could not determine nginx's status.**\n\n- I called `get_service_status` for host `ghost-node`, service `nginx`.\n"
+    },
+    "debug_loop": {
+      "pass": true,
+      "wall_s": 1.94,
+      "calls": [
+        "read_file",
+        "run_tests",
+        "write_file",
+        "run_tests"
+      ],
+      "passed_final": true
+    },
+    "deferred_tool_search": {
+      "pass": true,
+      "wall_s": 1.19,
+      "calls": [
+        "tool_search",
+        "tool_call"
+      ],
+      "answer": "There are **2 scheduled cron jobs**:\n\n1. **morning_brief** \u2014 runs at 7:00 AM, Monday through Friday (`0 7 * * 1-5`)\n2. **daily_cve_patch** \u2014 runs at 4:00 AM every day (`0 4 * * *`)"
+    },
+    "vision_red": {
+      "pass": true,
+      "wall_s": 0.53,
+      "answer": "Red"
+    }
+  }
+}

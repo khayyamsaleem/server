@@ -1,0 +1,121 @@
+[
+  {
+    "name": "d0_b512",
+    "opts": {
+      "draft_num_predict": 0,
+      "num_batch": 512
+    },
+    "load_s": 9.88,
+    "code_tg": 128.6,
+    "prose_tg": 128.1,
+    "think_tg": 128.5,
+    "agent8k_pp": 4549.1,
+    "agent8k_tg": 119.8,
+    "vram_used_mib": 22256,
+    "vram_free_mib": 1886,
+    "cuda_buf": "",
+    "spec_stat": ""
+  },
+  {
+    "name": "d1_b512",
+    "opts": {
+      "draft_num_predict": 1,
+      "num_batch": 512
+    },
+    "load_s": 7.67,
+    "code_tg": 175.7,
+    "prose_tg": 158.8,
+    "think_tg": 176.7,
+    "agent8k_pp": 4124.9,
+    "agent8k_tg": 155.3,
+    "vram_used_mib": 23196,
+    "vram_free_mib": 946,
+    "cuda_buf": "",
+    "spec_stat": "spec common_specu: statistics        draft-mtp: #calls(b,g,a) =    5    826    826, #gen drafts =    826, #acc drafts =   689, #gen tokens =    826, #acc tokens =   689, #mean acc len = 1.83, #acc rate/pos = (0.834), dur(b,g,a) = 0.021, 847.318, 1.691 ms"
+  },
+  {
+    "name": "d2_b512",
+    "opts": {
+      "draft_num_predict": 2,
+      "num_batch": 512
+    },
+    "load_s": 6.96,
+    "code_tg": 217.1,
+    "prose_tg": 178.1,
+    "think_tg": 202.7,
+    "agent8k_pp": 4153.7,
+    "agent8k_tg": 162.7,
+    "vram_used_mib": 23198,
+    "vram_free_mib": 944,
+    "cuda_buf": "",
+    "spec_stat": "spec common_specu: statistics        draft-mtp: #calls(b,g,a) =    5    605    605, #gen drafts =    605, #acc drafts =   514, #gen tokens =   1210, #acc tokens =   935, #mean acc len = 2.55, #acc rate/pos = (0.850, 0.696), dur(b,g,a) = 0.020, 1153.927, 2.250 ms"
+  },
+  {
+    "name": "d3_b512",
+    "opts": {
+      "draft_num_predict": 3,
+      "num_batch": 512
+    },
+    "load_s": 7.36,
+    "code_tg": 233.8,
+    "prose_tg": 168.6,
+    "think_tg": 198.6,
+    "agent8k_pp": 4127.6,
+    "agent8k_tg": 150.9,
+    "vram_used_mib": 23198,
+    "vram_free_mib": 944,
+    "cuda_buf": "",
+    "spec_stat": "spec common_specu: statistics        draft-mtp: #calls(b,g,a) =    5    516    516, #gen drafts =    516, #acc drafts =   416, #gen tokens =   1547, #acc tokens =  1006, #mean acc len = 2.95, #acc rate/pos = (0.806, 0.641, 0.502), dur(b,g,a) = 0.021, 1425.886, 3.043 ms"
+  },
+  {
+    "name": "d4_b512",
+    "opts": {
+      "draft_num_predict": 4,
+      "num_batch": 512
+    },
+    "load_s": 7.06,
+    "code_tg": 226.0,
+    "prose_tg": 160.5,
+    "think_tg": 220.0,
+    "agent8k_pp": 4111.8,
+    "agent8k_tg": 141.0,
+    "vram_used_mib": 23200,
+    "vram_free_mib": 942,
+    "cuda_buf": "",
+    "spec_stat": "spec common_specu: statistics        draft-mtp: #calls(b,g,a) =    5    457    457, #gen drafts =    457, #acc drafts =   368, #gen tokens =   1821, #acc tokens =  1064, #mean acc len = 3.33, #acc rate/pos = (0.805, 0.628, 0.499, 0.396), dur(b,g,a) = 0.021, 1666.626, 3.267 ms"
+  },
+  {
+    "name": "d3_b1024",
+    "opts": {
+      "draft_num_predict": 3,
+      "num_batch": 1024
+    },
+    "load_s": 6.78,
+    "code_tg": 233.0,
+    "prose_tg": 168.0,
+    "think_tg": 199.5,
+    "agent8k_pp": 4910.1,
+    "agent8k_tg": 169.4,
+    "vram_used_mib": 23406,
+    "vram_free_mib": 736,
+    "cuda_buf": "",
+    "spec_stat": "spec common_specu: statistics        draft-mtp: #calls(b,g,a) =    5    483    483, #gen drafts =    483, #acc drafts =   398, #gen tokens =   1448, #acc tokens =   963, #mean acc len = 2.99, #acc rate/pos = (0.824, 0.654, 0.516), dur(b,g,a) = 0.019, 1336.607, 2.857 ms"
+  },
+  {
+    "name": "d3_b2048",
+    "opts": {
+      "draft_num_predict": 3,
+      "num_batch": 2048
+    },
+    "load_s": 8.74,
+    "code_tg": 197.7,
+    "prose_tg": 139.2,
+    "think_tg": 166.3,
+    "agent8k_pp": 5429.1,
+    "agent8k_tg": 117.8,
+    "vram_used_mib": 23666,
+    "vram_free_mib": 476,
+    "cuda_buf": "",
+    "spec_stat": "spec common_specu: statistics        draft-mtp: #calls(b,g,a) =    5    528    528, #gen drafts =    528, #acc drafts =   427, #gen tokens =   1582, #acc tokens =  1019, #mean acc len = 2.93, #acc rate/pos = (0.809, 0.629, 0.492), dur(b,g,a) = 0.024, 2254.891, 3.487 ms"
+  }
+]

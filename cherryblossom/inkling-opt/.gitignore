@@ -1,0 +1,4 @@
+# 17 GB of quantised test weights: fetched per experiment, never committed.
+# Everything else in here (bench scripts, Modelfiles, results) is small and is
+# tracked, so the tuning work survives a Jenkins reset.
+models/

@@ -1,0 +1,3 @@
+{"model": "qwen3.8:27b-mtp-q4_K_M", "median_decode_tok_s": 91.67, "samples": [108.27, 91.67, 72.1, 107.73, 91.38], "bytes_on_disk": 17741872135, "ceiling_tok_s": 47.6, "pct_of_ceiling": 192.6, "effective_gbs": 1626.4, "size_vram_gib": 15.78}
+{"model": "gpt-oss:20b", "median_decode_tok_s": 161.69, "samples": [161.93, 161.64, 161.69, 161.87, 161.46], "bytes_on_disk": null, "ceiling_tok_s": null, "pct_of_ceiling": null, "effective_gbs": null, "size_vram_gib": 12.01}
+{"model": "qwen3.8-heretic:64k", "median_decode_tok_s": 71.88, "samples": [75.68, 71.88, 58.97, 75.32, 71.69], "bytes_on_disk": 17738321689, "ceiling_tok_s": 47.6, "pct_of_ceiling": 151.0, "effective_gbs": 1275.0, "size_vram_gib": 15.78}

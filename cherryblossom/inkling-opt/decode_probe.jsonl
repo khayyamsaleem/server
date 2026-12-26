@@ -1,0 +1,3 @@
+{"num_ctx": 64000, "decode_tok_s": 59.73, "eval_tokens": 800, "samples": 28, "gpu_util_med": 92.0, "mem_util_med": 30.0, "sm_mhz_med": 1950.0, "power_w_med": 232.5, "temp_c_med": 47.0, "gpu_util_max": 92.0, "mem_util_max": 30.0, "power_w_max": 236.0}
+{"num_ctx": 8192, "decode_tok_s": 59.97, "eval_tokens": 800, "samples": 26, "gpu_util_med": 92.0, "mem_util_med": 30.0, "sm_mhz_med": 1950.0, "power_w_med": 239.1, "temp_c_med": 50.0, "gpu_util_max": 92.0, "mem_util_max": 30.0, "power_w_max": 242.3}
+{"num_ctx": 8192, "decode_tok_s": 60.0, "eval_tokens": 800, "samples": 26, "gpu_util_med": 92.0, "mem_util_med": 30.0, "sm_mhz_med": 1950.0, "power_w_med": 241.9, "temp_c_med": 52.0, "gpu_util_max": 92.0, "mem_util_max": 30.0, "power_w_max": 244.7}

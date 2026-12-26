@@ -1,0 +1,22 @@
+[
+ {
+  "name": "vision",
+  "why": "the vision path (auxiliary.vision is pinned to qwen3.8-tuned:64k)",
+  "wall_s": 15.7,
+  "rc": 0,
+  "answer": "Red",
+  "stderr": "session_id: local-373d25985839afd7aa663eb4e23a629b0db6c2cf37a98abf26e009b81ddafafa",
+  "n_tools": 1,
+  "tools": [
+   "vision_analyze"
+  ],
+  "want_tools": 1,
+  "session": "local-373d25985839afd7aa663eb4e23a629b0db6c2cf37a98abf26e009b81ddafafa",
+  "model": "inkling-2-mini:131k",
+  "api_calls": 2,
+  "input_tokens": 122,
+  "cache_read": 26237,
+  "output_tokens": 119,
+  "pass": true
+ }
+]

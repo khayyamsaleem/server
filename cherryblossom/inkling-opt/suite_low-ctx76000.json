@@ -1,0 +1,31 @@
+[
+ {
+  "section": "longctx",
+  "think": "low",
+  "tasks": [
+   {
+    "length": 32768,
+    "prompt_tokens": 30286,
+    "hit": 3,
+    "needles": 3,
+    "wall_s": 46.9,
+    "done_reason": "stop"
+   },
+   {
+    "length": 65536,
+    "prompt_tokens": 60718,
+    "hit": 3,
+    "needles": 3,
+    "wall_s": 131.9,
+    "done_reason": "stop"
+   },
+   {
+    "length": 32768,
+    "task": "multi-hop",
+    "want": "9D",
+    "got": "9D",
+    "pass": true
+   }
+  ]
+ }
+]

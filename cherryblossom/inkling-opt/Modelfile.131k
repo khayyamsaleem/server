@@ -1,0 +1,22 @@
+# inkling-2-mini at 131072 context, for the Hermes/Discord bot.
+#
+# Built from the SAME Q3_K_XL weights and the SAME mmproj blob as inkling-2-mini:latest, so the
+# only differences are num_ctx and num_batch. Q3 (not Q4) because Q4's 16.4 GiB of weights plus
+# the compute buffer OOM at 131072 with a real prompt, whereas Q3 measured 100% GPU there.
+#
+# num_batch is baked in deliberately: Ollama's default of 512 spends ~7.4 GiB on the CUDA compute
+# buffer at this context, which overflows the card and silently falls back to CPU (and, at some
+# points, silently halves the context). 256 is the measured sweet spot -- 100% GPU and the best
+# prefill throughput of the sizes that fit.
+
+FROM /ollama-models/models/blobs/sha256-b98bd25473503510b540ae42ed613687d995b100dbc89a02e633f8a79a754d88
+FROM /ollama-models/models/blobs/sha256-233287272ec5ac39b4168677aba54a4c024f202410f5629fac1830e1059f8abb
+TEMPLATE {{ .Prompt }}
+RENDERER inkling2
+PARSER inkling2
+PARAMETER min_p 0
+PARAMETER num_ctx 131072
+PARAMETER temperature 1
+PARAMETER top_k 0
+PARAMETER top_p 1
+PARAMETER num_batch 256

@@ -1,0 +1,17 @@
+# Qwen4-35B-A3B Unsloth Dynamic UD-IQ4_XS + mmproj-BF16 tuned for RTX 3090 (24 GB VRAM)
+FROM /gguf/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
+FROM /gguf/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf
+FROM /gguf/mmproj-BF16.gguf
+TEMPLATE {{ .Prompt }}
+RENDERER qwen4
+PARSER qwen4
+REQUIRES 0.40.21
+PARAMETER num_ctx 131072
+PARAMETER num_batch 1024
+PARAMETER draft_num_predict 3
+PARAMETER temperature 1
+PARAMETER top_p 0.95
+PARAMETER top_k 20
+PARAMETER min_p 0
+PARAMETER repeat_penalty 1
+PARAMETER presence_penalty 0
