@@ -10,7 +10,7 @@
         "hermes-carbon.mango-hawksbill.ts.net:443": {
           "Handlers": {
             "/": {
-              "Proxy": "http://hermes-agent:9119"
+              "Proxy": "http://127.0.0.1:9119"
             }
           }
         }

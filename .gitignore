@@ -41,6 +41,9 @@ cherryblossom/watercooler/home/*
 !cherryblossom/watercooler/home/SOUL.md
 cherryblossom/watercooler/workspace/
 
-# carbon Hermes runtime state; the repo owns only carbon/hermes/managed
-carbon/hermes/home/
+# carbon Hermes runtime state; the repo owns carbon/hermes/managed plus the
+# persona the agent always loads (SOUL.md is the only cwd-independent hook, so
+# the LAN rules live there rather than in a workspace AGENTS.md)
+carbon/hermes/home/*
+!carbon/hermes/home/SOUL.md
 carbon/hermes/workspace/

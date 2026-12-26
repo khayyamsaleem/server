@@ -6,8 +6,11 @@ model:
   # llama.cpp server on the GTX 1080 Ti (~/Projects/llama-server). It serves a
   # single model, so the id is just its GGUF path; update it (and
   # context_length) if that compose file swaps models.
+  # Loopback, not host.docker.internal: the agent shares the host's network
+  # namespace (network_mode: host in docker-compose.yml), so the llama.cpp
+  # publish on host :8080 is its own 127.0.0.1:8080.
   provider: custom
-  base_url: http://host.docker.internal:8080/v1
+  base_url: http://127.0.0.1:8080/v1
   api_mode: chat_completions
   api_key: llama-local
   default: /models/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf
@@ -15,8 +18,9 @@ model:
 terminal:
   backend: local
   cwd: /workspace
-# Gateway-served Webapp on the address tailscale-serve proxies to
-# (svc:hermes-carbon -> hermes-agent:9119). The wildcard bind engages sign-in.
+# Gateway-served Webapp on :9119, proxied by the tailscale sidecar
+# (svc:hermes-carbon -> http://127.0.0.1:9119; both containers share the host
+# network namespace). The wildcard bind engages sign-in.
 webapp:
   enabled: true
   host: 0.0.0.0
