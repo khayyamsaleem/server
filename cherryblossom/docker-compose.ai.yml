@@ -128,7 +128,7 @@ services:
     image: python:3.12-slim
     command: ["python", "/app/gpu_yield.py"]
     volumes:
-    - ./gpu-yield/gpu_yield.py:/app/gpu_yield.py:ro
+    - ./gpu-yield:/app:ro
     environment:
       OLLAMA: http://ollama-3090:11434
     restart: unless-stopped
@@ -351,6 +351,9 @@ services:
     - ./filter.lua:/etc/envoy/filter.lua:ro
     - ./forge_filter.lua:/etc/envoy/forge_filter.lua:ro
     - ./comfy_filter.lua:/etc/envoy/comfy_filter.lua:ro
+    # No search domain. The host's is the tailnet, and Envoy tries it before the plain name, so
+    # `forge` became the Tailscale service svc:forge, which it cannot reach, not the container.
+    dns_search: .
     ports:
     - 127.0.0.1:8188:18188
     restart: unless-stopped
@@ -394,6 +397,9 @@ services:
       # Webapp). hermes/ always holds untracked runtime data (home/), so git
       # never removes the directory this mount pins.
       - ./hermes:/srv/hermes:ro
+      # image_generate on the local Forge. Among Hermes's own backends, which load by themselves:
+      # a plugin in /opt/data/plugins would need the live config's plugins.enabled list.
+      - ./hermes/plugins/forge:/opt/hermes/plugins/image_gen/forge:ro
       - ./hermes/workspace:/workspace
       - /var/run/docker.sock:/var/run/docker.sock:rw
     environment:

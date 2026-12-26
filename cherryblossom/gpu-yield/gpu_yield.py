@@ -7,7 +7,8 @@ Forge images (called synchronously by envoy forge_filter around txt2img/img2img)
   POST /restore  reload the evicted model at the same context length, making
                  sure it lands fully on the GPU (Forge may still be releasing
                  VRAM, in which case Ollama would split layers onto the CPU).
-                 No-op while a ComfyUI lease is active.
+                 No-op while a ComfyUI lease is active, or while Forge renders
+                 another image: that one's restore reloads the model.
 
 ComfyUI video (called by envoy comfy_filter on every prompt submission):
   POST /lease    unload Ollama, restart Forge Neo to release its ~12G of
@@ -54,7 +55,8 @@ lease = {"active": False, "last": 0.0}
 # repeatedly. last_use starts at "now" so a gpu-yield restart grants a full
 # FORGE_IDLE_SECS grace period before the reaper's first kill — otherwise a
 # restart mid-generation would kill Forge out from under an in-flight image.
-forge = {"last_use": time.time(), "ram_freed": False}
+# in_flight counts images between their /evict and their /restore.
+forge = {"last_use": time.time(), "ram_freed": False, "in_flight": 0}
 
 
 def log(msg, **kw):
@@ -115,12 +117,36 @@ def _restore():
     return {"restored": model, "ctx": ctx, "vram_pct": vram_pct, "ms": round((time.time() - t) * 1000)}
 
 
+def forge_rendering():
+    try:
+        return bool(call(FORGE + "/sdapi/v1/progress?skip_current_image=true", timeout=5)["state"]["job"])
+    except TimeoutError:
+        return forge["in_flight"] > 0  # up, but too busy to answer
+    except Exception:
+        return False
+
+
+def another_image():
+    """Whether Forge still has an image to render once this one is done. One that has passed /evict may
+    not have reached Forge yet, so wait briefly for it; if nothing starts, its client has gone."""
+    forge["in_flight"] = max(forge["in_flight"] - 1, 0)
+    for _ in range(6):
+        if forge_rendering():
+            return True
+        if not forge["in_flight"]:
+            return False
+        time.sleep(0.5)
+    forge["in_flight"] = 0
+    return False
+
+
 def evict():
     with lock:
         forge["last_use"] = time.time()
         forge["ram_freed"] = False
         if lease["active"]:
             return 423, {"error": "GPU busy: video generation in progress"}
+        forge["in_flight"] += 1
         out = _evict()
         if out.get("evicted"):
             log("evict", **out)
@@ -131,8 +157,12 @@ def restore():
     with lock:
         forge["last_use"] = time.time()
         forge["ram_freed"] = False
+        more = another_image()
         if lease["active"]:
             return 200, {"restored": None, "deferred": "video lease active"}
+        if more:
+            log("restore deferred: Forge has another image to render")
+            return 200, {"restored": None, "deferred": "another image is rendering"}
         out = _restore()
         log("restore", **out)
         return 200, out
