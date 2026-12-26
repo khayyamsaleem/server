@@ -55,7 +55,8 @@ lease = {"active": False, "last": 0.0}
 # repeatedly. last_use starts at "now" so a gpu-yield restart grants a full
 # FORGE_IDLE_SECS grace period before the reaper's first kill — otherwise a
 # restart mid-generation would kill Forge out from under an in-flight image.
-forge = {"last_use": time.time(), "ram_freed": False}
+# in_flight counts images between their /evict and their /restore.
+forge = {"last_use": time.time(), "ram_freed": False, "in_flight": 0}
 
 
 def log(msg, **kw):
@@ -123,12 +124,27 @@ def forge_rendering():
         return False
 
 
+def another_image():
+    """Whether Forge still has an image to render once this one is done. One that has passed /evict may
+    not have reached Forge yet, so wait briefly for it; if nothing starts, its client has gone."""
+    forge["in_flight"] = max(forge["in_flight"] - 1, 0)
+    for _ in range(6):
+        if forge_rendering():
+            return True
+        if not forge["in_flight"]:
+            return False
+        time.sleep(0.5)
+    forge["in_flight"] = 0
+    return False
+
+
 def evict():
     with lock:
         forge["last_use"] = time.time()
         forge["ram_freed"] = False
         if lease["active"]:
             return 423, {"error": "GPU busy: video generation in progress"}
+        forge["in_flight"] += 1
         out = _evict()
         if out.get("evicted"):
             log("evict", **out)
@@ -139,10 +155,11 @@ def restore():
     with lock:
         forge["last_use"] = time.time()
         forge["ram_freed"] = False
+        more = another_image()
         if lease["active"]:
             return 200, {"restored": None, "deferred": "video lease active"}
-        if forge_rendering():
-            log("restore deferred: Forge is rendering another image")
+        if more:
+            log("restore deferred: Forge has another image to render")
             return 200, {"restored": None, "deferred": "another image is rendering"}
         out = _restore()
         log("restore", **out)
