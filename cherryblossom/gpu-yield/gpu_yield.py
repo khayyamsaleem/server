@@ -7,7 +7,8 @@ Forge images (called synchronously by envoy forge_filter around txt2img/img2img)
   POST /restore  reload the evicted model at the same context length, making
                  sure it lands fully on the GPU (Forge may still be releasing
                  VRAM, in which case Ollama would split layers onto the CPU).
-                 No-op while a ComfyUI lease is active.
+                 No-op while a ComfyUI lease is active, or while Forge renders
+                 another image: that one's restore reloads the model.
 
 ComfyUI video (called by envoy comfy_filter on every prompt submission):
   POST /lease    unload Ollama, restart Forge Neo to release its ~12G of
@@ -115,6 +116,13 @@ def _restore():
     return {"restored": model, "ctx": ctx, "vram_pct": vram_pct, "ms": round((time.time() - t) * 1000)}
 
 
+def forge_rendering():
+    try:
+        return bool(call(FORGE + "/sdapi/v1/progress?skip_current_image=true", timeout=10)["state"]["job"])
+    except Exception:
+        return False
+
+
 def evict():
     with lock:
         forge["last_use"] = time.time()
@@ -133,6 +141,9 @@ def restore():
         forge["ram_freed"] = False
         if lease["active"]:
             return 200, {"restored": None, "deferred": "video lease active"}
+        if forge_rendering():
+            log("restore deferred: Forge is rendering another image")
+            return 200, {"restored": None, "deferred": "another image is rendering"}
         out = _restore()
         log("restore", **out)
         return 200, out

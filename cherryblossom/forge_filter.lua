@@ -60,29 +60,31 @@ local function rewrite_txt2img(handle)
 
   local prompt = raw:match('"prompt"%s*:%s*"(.-[^\\])"') or raw:match('"prompt"%s*:%s*"([^"]*)"') or "(unknown)"
   local neg = raw:match('"negative_prompt"%s*:%s*"(.-[^\\])"') or raw:match('"negative_prompt"%s*:%s*"([^"]*)"') or ""
-  local model_log = cached_model or "(unknown)"
+  -- Hermes names its checkpoint in the request; Open WebUI selects one through /options first.
+  local override = raw:match('"sd_model_checkpoint"%s*:%s*"([^"]*)"')
+  local model = override and override:gsub("%.safetensors$", ""):gsub("%.ckpt$", "") or cached_model
   handle:logInfo(string.format('forge_filter: txt2img model=%s prompt="%s" negative="%s"',
-    model_log, prompt:sub(1, 300), neg:sub(1, 150)))
+    model or "(unknown)", prompt:sub(1, 300), neg:sub(1, 150)))
 
-  if not cached_model then
+  if not model then
     return
   end
 
   local has_alwayson = raw:find('"alwayson_scripts"')
   local modified = nil
 
-  if ADETAILER_MODELS[cached_model] and not has_alwayson then
+  if ADETAILER_MODELS[model] and not has_alwayson then
     modified = raw:gsub("}%s*$", ADETAILER_CONFIG .. "}")
-    handle:logInfo("forge_filter: injected ADetailer for model=" .. cached_model)
-  elseif not ADETAILER_MODELS[cached_model] and has_alwayson then
+    handle:logInfo("forge_filter: injected ADetailer for model=" .. model)
+  elseif not ADETAILER_MODELS[model] and has_alwayson then
     modified = raw:gsub(',%s*"alwayson_scripts"%s*:%s*%b{}', '')
     if modified == raw then modified = nil end
     if modified then
-      handle:logInfo("forge_filter: stripped ADetailer for model=" .. cached_model)
+      handle:logInfo("forge_filter: stripped ADetailer for model=" .. model)
     end
   end
 
-  local overrides = SAMPLER_OVERRIDES[cached_model]
+  local overrides = SAMPLER_OVERRIDES[model]
   if overrides then
     local tuned = modified or raw
     for key, value in pairs(overrides) do
@@ -90,8 +92,15 @@ local function rewrite_txt2img(handle)
     end
     if tuned ~= raw then
       modified = tuned
-      handle:logInfo("forge_filter: sampler overrides for model=" .. cached_model)
+      handle:logInfo("forge_filter: sampler overrides for model=" .. model)
     end
+  end
+
+  -- Forge holds one checkpoint for everyone, so tie the selected one to this request: another client
+  -- may change it before the render starts.
+  if not raw:find('"override_settings"') then
+    modified = (modified or raw):gsub("}%s*$", "") .. ',"override_settings":{"sd_model_checkpoint":"' .. model
+      .. '"},"override_settings_restore_afterwards":false}'
   end
 
   if modified then

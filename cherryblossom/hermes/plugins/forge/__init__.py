@@ -1,7 +1,6 @@
 """Hermes image backend for the stack's Forge: ``image_generate`` renders on the 3090.
 
-It makes the same calls as Open WebUI (select the checkpoint, then txt2img) through the same
-ollama-gateway listener, whose forge_filter.lua unloads the chat model from the GPU for the render,
+It renders through the same ollama-gateway listener as Open WebUI, whose forge_filter.lua unloads the chat model from the GPU for the render,
 reloads it before answering, adds the face and hand fixes, and refuses with a 503 while a ComfyUI
 video holds the GPU. Never point ``base_url`` at Forge itself: that skips all of it.
 
@@ -10,7 +9,7 @@ Config: ``image_gen.forge.base_url`` and ``image_gen.forge.model`` (hermes/manag
 
 from __future__ import annotations
 
-import threading
+import time
 from typing import Any
 
 import requests
@@ -30,8 +29,17 @@ SETTINGS = {
 # The gateway may spend 90 s unloading the chat model, 300 s rendering and 180 s reloading.
 TIMEOUT = (10, 600)
 
-# One render at a time: the chat model reloading after one must not meet the next on the GPU.
-_render = threading.Lock()
+
+def _wait_until_up(base_url: str, seconds: float = 60) -> None:
+    """gpu-yield restarts an idle Forge to free its RAM, which takes about 20 s. Raises if it stays down."""
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            return requests.get(f"{base_url}/sdapi/v1/options", timeout=10).raise_for_status()
+        except requests.RequestException:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(2)
 
 
 class ForgeImageGenProvider(StaticImageGenProvider):
@@ -67,19 +75,17 @@ class ForgeImageGenProvider(StaticImageGenProvider):
             return fail("image_gen.forge.base_url and image_gen.forge.model must be set.", "not_configured")
 
         width, height = SIZES[aspect]
-        api = f"{base_url}/sdapi/v1"
-        with _render:
-            try:
-                # Reading the options also tells forge_filter.lua which checkpoint is active.
-                options = requests.get(f"{api}/options", timeout=30)
-                options.raise_for_status()
-                if options.json().get("sd_model_checkpoint", "").split(" [")[0] != model:
-                    requests.post(f"{api}/options", json={"sd_model_checkpoint": model}, timeout=120).raise_for_status()
-            except (requests.RequestException, ValueError) as exc:
-                return fail(f"Forge is not reachable: {exc}", "connection_error")
-            body, failure = post_json(
-                f"{api}/txt2img", headers={}, timeout=TIMEOUT, label="Forge", catch_request_exception=True,
-                payload={**SETTINGS, "prompt": prompt, "width": width, "height": height})
+        try:
+            _wait_until_up(base_url)
+        except requests.RequestException as exc:
+            return fail(f"Forge is not reachable: {exc}", "connection_error")
+        # The checkpoint travels with the request, so Open WebUI switching models cannot change it. Not
+        # restoring the old one afterwards keeps a choice Open WebUI makes during the render.
+        body, failure = post_json(
+            f"{base_url}/sdapi/v1/txt2img", headers={}, timeout=TIMEOUT, label="Forge", catch_request_exception=True,
+            payload={**SETTINGS, "prompt": prompt, "width": width, "height": height,
+                     "override_settings": {"sd_model_checkpoint": model},
+                     "override_settings_restore_afterwards": False})
         if failure:
             return fail(failure.error, failure.error_type)
         image, err = materialize_image(
