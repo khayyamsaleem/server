@@ -119,7 +119,9 @@ def _restore():
 
 def forge_rendering():
     try:
-        return bool(call(FORGE + "/sdapi/v1/progress?skip_current_image=true", timeout=10)["state"]["job"])
+        return bool(call(FORGE + "/sdapi/v1/progress?skip_current_image=true", timeout=5)["state"]["job"])
+    except TimeoutError:
+        return forge["in_flight"] > 0  # up, but too busy to answer
     except Exception:
         return False
 
