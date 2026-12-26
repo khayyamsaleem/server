@@ -11,6 +11,18 @@ services:
       dockerfile: Dockerfile
     image: hermes-agent:local
     command: ["gateway", "run"]
+    # Host networking (carbon diverges from cherryblossom here): the agent sits
+    # on carbon's LAN instead of behind a bridge. Same namespace as the host, so
+    # `ip addr` shows wlp0s20f3 (192.168.1.195/24), `ip neigh` is the real
+    # neighbour table, and ARP/broadcast reach devices — arp-scan, `nmap -sn`,
+    # mDNS — none of which a NAT'd bridge can do, and its 172.19.0.x address is
+    # what the model scanned on 2026-12-25 instead of the LAN. Costs: no network
+    # isolation from the host's own listeners, and the Webapp binds host :9119
+    # directly rather than a published port (the tailscale sidecar proxies to
+    # that). A macvlan on wlp0s20f3 would keep isolation, but 802.11 in station
+    # mode only carries the host's own MAC, so a sibling interface gets no
+    # replies — not an option on a wireless host.
+    network_mode: host
     volumes:
       - ./hermes/home:/opt/data
       # Managed scope: repo-owned base config overlaid (and locked) on the live
@@ -40,10 +52,6 @@ services:
       HERMES_DASHBOARD_BASIC_AUTH_SECRET: ${HERMES_DASHBOARD_BASIC_AUTH_SECRET:-}
     group_add:
       - "968"   # carbon's docker group (see hermes/Dockerfile)
-    extra_hosts:
-      # llama.cpp is reached through its published host port, so Hermes does
-      # not depend on llama-server_default (only created when the eGPU is up).
-      - host.docker.internal:host-gateway
     restart: unless-stopped
     healthcheck:
       # Run as hermes, not root: root-owned leases in /opt/data/installs lock
@@ -66,7 +74,14 @@ services:
 
   tailscale:
     image: tailscale/tailscale
-    hostname: carbon-docker
+    # Host networking too. With Hermes on the host namespace the Webapp is a
+    # plain host listener on :9119, and carbon's ufw drops INPUT to host ports
+    # from docker bridges (only DNAT'd published ports get through), so a
+    # bridge-side sidecar cannot reach it. Sharing the namespace keeps the
+    # proxy on the host's loopback (see tailscale-serve.json) and needs no
+    # firewall exception. `tailscale serve` still terminates TLS for the
+    # service; TS_USERSPACE means no tun device either way.
+    network_mode: host
     environment:
       # The login lives in the tailscale-state volume, so TS_AUTHKEY is only
       # needed to join a fresh volume (a tag:infra-overlay key). Without one,
